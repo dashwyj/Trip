@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Seoul Family Trip 2026</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Seoul 2026 Family Trip</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
@@ -23,29 +25,30 @@
         * {
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background-color: var(--bg);
             color: var(--text-main);
             margin: 0;
             padding: 0;
-            padding-bottom: calc(80px + var(--safe-area-bottom)); /* Space for bottom nav */
+            padding-bottom: calc(90px + var(--safe-area-bottom));
             overflow-x: hidden;
             user-select: none;
         }
 
         /* --- Header & Countdown --- */
         header {
-            background-color: var(--primary);
+            background: linear-gradient(135deg, var(--primary), #34495e);
             color: white;
             padding: 20px 20px 30px 20px;
-            border-bottom-left-radius: 24px;
-            border-bottom-right-radius: 24px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            position: relative;
-            z-index: 10;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            box-shadow: 0 10px 20px rgba(44, 62, 80, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 99;
         }
 
         .header-top {
@@ -55,243 +58,235 @@
             margin-bottom: 15px;
         }
 
-        h1 {
-            margin: 0;
-            font-size: 1.5rem;
-            font-weight: 700;
-        }
+        h1 { margin: 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; }
 
         .badge {
             background-color: var(--accent);
-            color: white;
-            padding: 4px 12px;
+            color: #fff;
+            padding: 5px 12px;
             border-radius: 20px;
             font-size: 0.8rem;
-            font-weight: 600;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            font-weight: 700;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
         }
 
-        .countdown-container {
-            background: rgba(255,255,255,0.1);
-            border-radius: 12px;
+        .countdown-box {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
             padding: 15px;
             display: flex;
-            align-items: center;
             justify-content: space-between;
-            backdrop-filter: blur(5px);
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.2);
         }
 
-        .countdown-text {
-            font-size: 0.9rem;
-            opacity: 0.9;
-        }
-
-        .countdown-timer {
-            font-size: 1.4rem;
-            font-weight: 800;
-            color: var(--accent);
-        }
+        .countdown-label { font-size: 0.85rem; opacity: 0.9; }
+        .countdown-time { font-size: 1.5rem; font-weight: 800; color: var(--accent); text-shadow: 0 2px 4px rgba(0,0,0,0.1); }
 
         /* --- Layout & Tabs --- */
         .tab-content {
             display: none;
             padding: 20px;
-            animation: fadeIn 0.3s ease-in-out;
+            animation: slideUp 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
         }
 
-        .tab-content.active {
-            display: block;
-        }
+        .tab-content.active { display: block; }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(5px); }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
         /* --- Schedule Cards --- */
         .day-card {
             background: var(--card-bg);
-            border-radius: 16px;
-            padding: 0;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+            border-radius: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.04);
             overflow: hidden;
-            position: relative;
         }
 
         .day-header {
             background: var(--primary);
             color: white;
-            padding: 10px 15px;
-            font-size: 0.9rem;
-            font-weight: 600;
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: 700;
             display: flex;
             justify-content: space-between;
+            align-items: center;
         }
 
-        .day-body {
-            padding: 15px;
-        }
+        .day-body { padding: 5px 0; }
 
         .timeline-item {
             display: flex;
-            margin-bottom: 15px;
+            padding: 15px 20px;
             position: relative;
         }
 
-        .timeline-item:last-child {
-            margin-bottom: 0;
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 75px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #f0f0f0;
+            z-index: 1;
         }
 
         .time {
-            width: 50px;
+            width: 45px;
             font-size: 0.85rem;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--accent);
+            text-align: right;
+            padding-right: 15px;
+            z-index: 2;
             flex-shrink: 0;
         }
 
-        .activity {
+        .content {
             flex-grow: 1;
-            padding-left: 10px;
-            border-left: 2px solid #eee;
-            margin-left: 5px;
-            padding-bottom: 5px;
+            padding-left: 15px;
+            z-index: 2;
         }
 
-        .activity-title {
-            font-weight: 600;
+        .spot-title {
+            font-weight: 700;
+            font-size: 1rem;
             margin-bottom: 4px;
             color: var(--text-main);
             display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 8px;
         }
 
-        .activity-desc {
+        .spot-desc {
             font-size: 0.85rem;
             color: var(--text-sub);
-            line-height: 1.4;
+            line-height: 1.5;
+            margin-bottom: 8px;
         }
 
-        .map-link {
-            color: var(--lego);
-            text-decoration: none;
-            font-size: 0.8rem;
-            margin-left: auto;
-        }
+        .map-icon { color: var(--lego); font-size: 1.1rem; }
 
-        /* --- Smart Alerts --- */
-        .alert-tag {
-            display: inline-block;
+        /* --- Alert Tags --- */
+        .tags-container { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        
+        .tag {
             font-size: 0.7rem;
-            padding: 2px 8px;
-            border-radius: 4px;
-            margin-top: 5px;
-            margin-right: 5px;
+            padding: 3px 8px;
+            border-radius: 6px;
             font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
         }
 
-        .alert-warning { background: #FDEDEC; color: var(--warning); border: 1px solid var(--warning); }
-        .alert-info { background: #EBF5FB; color: var(--lego); border: 1px solid var(--lego); }
-        .alert-diet { background: #FEF9E7; color: #F1C40F; border: 1px solid #F1C40F; }
+        .tag.danger { background: #FDEDEC; color: var(--warning); border: 1px solid rgba(231, 76, 60, 0.3); }
+        .tag.info { background: #EBF5FB; color: var(--lego); border: 1px solid rgba(9, 132, 227, 0.3); }
+        .tag.food { background: #FEF9E7; color: #F39C12; border: 1px solid rgba(243, 156, 18, 0.3); }
+        .tag.snow { background: #e0f7fa; color: #00bcd4; border: 1px solid rgba(0, 188, 212, 0.3); }
 
-        /* --- Toggle Switch (Day 6) --- */
-        .toggle-container {
-            display: flex;
+        /* --- Toggle Switch --- */
+        .toggle-wrapper {
             background: #eee;
             border-radius: 25px;
             padding: 4px;
-            margin-bottom: 15px;
+            display: flex;
+            margin: 0 20px 15px 20px;
         }
 
         .toggle-btn {
             flex: 1;
             text-align: center;
-            padding: 8px;
+            padding: 10px;
             border-radius: 20px;
             font-size: 0.9rem;
-            font-weight: 600;
+            font-weight: 700;
+            color: #95a5a6;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all 0.3s ease;
         }
 
         .toggle-btn.active {
-            background: var(--primary);
-            color: white;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        }
-
-        /* --- Kids Mission --- */
-        .mission-group {
-            margin-bottom: 25px;
-        }
-
-        .mission-title {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--primary);
-            margin-bottom: 10px;
-            border-left: 4px solid var(--accent);
-            padding-left: 10px;
-        }
-
-        .task-item {
-            display: flex;
-            align-items: center;
             background: white;
-            padding: 12px;
-            margin-bottom: 8px;
-            border-radius: 10px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
-            transition: 0.2s;
+            color: var(--primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
         }
 
-        .task-item input[type="checkbox"] {
-            width: 20px;
-            height: 20px;
-            margin-right: 12px;
-            accent-color: var(--accent);
-        }
-
-        .task-item.completed span {
-            text-decoration: line-through;
-            color: #bdc3c7;
-        }
-
-        /* --- Translation Cards --- */
-        .lang-grid {
+        /* --- Translation Grid --- */
+        .trans-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: 1fr;
             gap: 15px;
         }
 
-        .lang-card {
+        .trans-card {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            text-align: center;
+            border-left: 5px solid var(--accent);
+        }
+
+        .kr-text { font-size: 1.4rem; font-weight: 800; color: var(--primary); margin-bottom: 8px; display: block; }
+        .tw-text { font-size: 0.9rem; color: var(--text-sub); }
+
+        /* --- Kids Mission --- */
+        .mission-header {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--lego);
+            margin: 20px 0 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .task-row {
             background: white;
             padding: 15px;
             border-radius: 12px;
-            text-align: center;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-            cursor: pointer;
-            transition: transform 0.1s;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            transition: all 0.2s;
         }
 
-        .lang-card:active {
-            transform: scale(0.98);
+        .task-row.checked { opacity: 0.6; background: #f8f9fa; }
+        .task-row.checked span { text-decoration: line-through; }
+
+        input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            margin-right: 15px;
+            accent-color: var(--lego);
         }
 
-        .lang-jp {
+        /* --- Tools: Calculator --- */
+        .calc-box {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; font-size: 0.85rem; color: var(--text-sub); margin-bottom: 5px; }
+        .input-group input {
+            width: 100%;
+            padding: 12px;
             font-size: 1.2rem;
-            font-weight: 700;
-            color: var(--primary);
-            margin-bottom: 5px;
-            display: block;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            outline: none;
         }
-
-        .lang-cn {
-            font-size: 0.8rem;
-            color: var(--text-sub);
-        }
+        .input-group input:focus { border-color: var(--accent); }
 
         /* --- Bottom Nav --- */
         .bottom-nav {
@@ -299,31 +294,33 @@
             bottom: 0;
             left: 0;
             width: 100%;
-            background: white;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
             display: flex;
             justify-content: space-around;
             padding: 10px 0 calc(10px + var(--safe-area-bottom)) 0;
-            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.05);
             z-index: 100;
         }
 
-        .nav-item {
-            text-align: center;
-            color: #95a5a6;
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             font-size: 0.7rem;
+            color: #BDC3C7;
+            gap: 4px;
+            width: 25%;
             cursor: pointer;
             transition: color 0.3s;
         }
 
-        .nav-item i {
-            font-size: 1.2rem;
-            margin-bottom: 4px;
-            display: block;
-        }
+        .nav-btn i { font-size: 1.4rem; margin-bottom: 2px; }
+        .nav-btn.active { color: var(--primary); }
 
-        .nav-item.active {
-            color: var(--primary);
-        }
+        /* Special Day Colors */
+        .day-snow .day-header { background: var(--sakura); }
+        .day-lego .day-header { background: var(--lego); }
     </style>
 </head>
 <body>
@@ -331,43 +328,59 @@
     <header>
         <div class="header-top">
             <h1>首爾 7人行</h1>
-            <div class="badge">5大 2小 (16, 10)</div>
+            <div class="badge"><i class="fa-solid fa-users"></i> 5大 2小</div>
         </div>
-        <div class="countdown-container">
-            <span class="countdown-text">距離出發還有</span>
-            <span id="timer" class="countdown-timer">計算中...</span>
+        <div class="countdown-box">
+            <span class="countdown-label">距離出發 (01/25)</span>
+            <span id="countdown" class="countdown-time">-- 天</span>
         </div>
     </header>
 
     <div id="tab-schedule" class="tab-content active">
-        
+
         <div class="day-card">
             <div class="day-header">
-                <span>Day 1 • 01/25 (Sun)</span>
-                <span>抵達日</span>
+                <span>Day 1 • 01/25 (日)</span>
+                <span><i class="fa-solid fa-plane-arrival"></i> 抵達首爾</span>
             </div>
             <div class="day-body">
                 <div class="timeline-item">
                     <div class="time">12:45</div>
-                    <div class="activity">
-                        <div class="activity-title">抵達金浦機場</div>
-                        <div class="activity-desc">CI260 航班抵達，包車接送至民宿。<br>民宿: Arirang House</div>
+                    <div class="content">
+                        <div class="spot-title">抵達金浦機場 (GMP)</div>
+                        <div class="spot-desc">搭乘 CI260。包車司機舉牌接機，直接前往民宿。</div>
+                        <div class="tags-container">
+                            <span class="tag info">包車</span>
+                        </div>
                     </div>
                 </div>
                 <div class="timeline-item">
                     <div class="time">15:00</div>
-                    <div class="activity">
-                        <div class="activity-title">樂天金浦機場店 <a href="https://www.google.com/maps/search/?api=1&query=Lotte+Mall+Gimpo+Airport" class="map-link"><i class="fa-solid fa-location-dot"></i></a></div>
-                        <div class="activity-desc">添購保暖衣物 (暖暖包/手套)。</div>
-                        <div class="alert-tag alert-info"><i class="fa-solid fa-snowflake"></i> 戶外溫差大注意保暖</div>
+                    <div class="content">
+                        <div class="spot-title">樂天金浦機場店 <a href="https://www.google.com/maps/search/?api=1&query=Lotte+Mall+Gimpo+Airport" target="_blank"><i class="fa-solid fa-map-location-dot map-icon"></i></a></div>
+                        <div class="spot-desc">緊鄰機場。重點採買發熱衣、手套、暖暖包。</div>
+                        <div class="tags-container">
+                            <span class="tag danger"><i class="fa-solid fa-temperature-arrow-down"></i> 戶外極凍注意</span>
+                            <span class="tag food">午餐建議: Mall內美食街</span>
+                        </div>
                     </div>
                 </div>
                 <div class="timeline-item">
-                    <div class="time">18:00</div>
-                    <div class="activity">
-                        <div class="activity-title">晚餐: 橋村炸雞 <a href="https://www.google.com/maps/search/?api=1&query=Kyochon+Chicken+Anguk" class="map-link"><i class="fa-solid fa-location-dot"></i></a></div>
-                        <div class="activity-desc">安國店。記得幫小孩點蜂蜜口味(不辣)。</div>
-                        <div class="alert-tag alert-warning"><i class="fa-solid fa-utensils"></i> 需分桌 (7人)</div>
+                    <div class="time">16:30</div>
+                    <div class="content">
+                        <div class="spot-title">民宿 Arirang House <a href="https://www.google.com/maps/search/?api=1&query=Arirang+House+Seoul" target="_blank"><i class="fa-solid fa-map-location-dot map-icon"></i></a></div>
+                        <div class="spot-desc">安國站附近，體驗傳統韓屋住宿氛圍。</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="time">18:30</div>
+                    <div class="content">
+                        <div class="spot-title">晚餐: 橋村炸雞 安國店 <a href="https://www.google.com/maps/search/?api=1&query=Kyochon+Chicken+Anguk" target="_blank"><i class="fa-solid fa-utensils map-icon"></i></a></div>
+                        <div class="spot-desc">韓國必吃炸雞！蜂蜜口味小孩最愛。</div>
+                        <div class="tags-container">
+                            <span class="tag food">7人需分桌</span>
+                            <span class="tag info">需外帶/久候心理準備</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -375,32 +388,47 @@
 
         <div class="day-card">
             <div class="day-header">
-                <span>Day 2 • 01/26 (Mon)</span>
-                <span>古宮漫步</span>
+                <span>Day 2 • 01/26 (一)</span>
+                <span><i class="fa-solid fa-landmark"></i> 古宮巡禮</span>
             </div>
             <div class="day-body">
                 <div class="timeline-item">
-                    <div class="time">AM</div>
-                    <div class="activity">
-                        <div class="activity-title">景福宮 & 北村 <a href="https://www.google.com/maps/search/?api=1&query=Gyeongbokgung+Palace" class="map-link"><i class="fa-solid fa-location-dot"></i></a></div>
-                        <div class="activity-desc">早餐：鹽麵包 -> 穿韓服 -> 景福宮 -> 北村八景。</div>
-                        <div class="alert-tag alert-warning"><i class="fa-solid fa-person-cane"></i> 長輩注意：北村坡度陡</div>
-                        <div class="alert-tag alert-info">16歲需買成人票</div>
+                    <div class="time">09:00</div>
+                    <div class="content">
+                        <div class="spot-title">金純堂 & 景福宮 <a href="https://www.google.com/maps/search/?api=1&query=Gyeongbokgung+Palace" target="_blank"><i class="fa-solid fa-map-location-dot map-icon"></i></a></div>
+                        <div class="spot-desc">穿著韓服進宮免費。觀看光化門守門將換崗儀式。</div>
+                        <div class="tags-container">
+                            <span class="tag info">16歲需成人票</span>
+                            <span class="tag danger">範圍大長輩需休息</span>
+                        </div>
                     </div>
                 </div>
                 <div class="timeline-item">
                     <div class="time">12:30</div>
-                    <div class="activity">
-                        <div class="activity-title">午餐: 土俗村蔘雞湯 <a href="https://www.google.com/maps/search/?api=1&query=Tosokchon+Samgyetang" class="map-link"><i class="fa-solid fa-location-dot"></i></a></div>
-                        <div class="activity-desc">別館用餐 (較寬敞)。</div>
+                    <div class="content">
+                        <div class="spot-title">午餐: 土俗村蔘雞湯 <a href="https://www.google.com/maps/search/?api=1&query=Tosokchon+Samgyetang" target="_blank"><i class="fa-solid fa-utensils map-icon"></i></a></div>
+                        <div class="spot-desc">首爾最有名蔘雞湯，別館座位較寬敞。</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="time">14:30</div>
+                    <div class="content">
+                        <div class="spot-title">北村韓屋村 <a href="https://www.google.com/maps/search/?api=1&query=Bukchon+Hanok+Village" target="_blank"><i class="fa-solid fa-map-location-dot map-icon"></i></a></div>
+                        <div class="spot-desc">傳統韓屋密集區，拍照勝地。</div>
+                        <div class="tags-container">
+                            <span class="tag danger"><i class="fa-solid fa-triangle-exclamation"></i> 坡度陡長輩注意</span>
+                            <span class="tag info">保持安靜</span>
+                        </div>
                     </div>
                 </div>
                 <div class="timeline-item">
                     <div class="time">18:00</div>
-                    <div class="activity">
-                        <div class="activity-title">晚餐: 黃生家刀切麵</div>
-                        <div class="activity-desc">米其林推薦。</div>
-                        <div class="alert-tag alert-diet"><i class="fa-solid fa-ban"></i> 留意含牛湯頭</div>
+                    <div class="content">
+                        <div class="spot-title">晚餐: 黃生家刀切麵</div>
+                        <div class="spot-desc">米其林必比登推薦，湯頭鮮美。</div>
+                        <div class="tags-container">
+                            <span class="tag food"><i class="fa-solid fa-ban"></i> 湯底含牛? 需確認</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -408,99 +436,130 @@
 
         <div class="day-card">
             <div class="day-header">
-                <span>Day 3 • 01/27 (Tue)</span>
-                <span>汗蒸幕體驗</span>
+                <span>Day 3 • 01/27 (二)</span>
+                <span><i class="fa-solid fa-hot-tub-person"></i> 汗蒸與藝術</span>
             </div>
             <div class="day-body">
                 <div class="timeline-item">
-                    <div class="time">AM</div>
-                    <div class="activity">
-                        <div class="activity-title">東廟 SPAREX 汗蒸幕</div>
-                        <div class="activity-desc">體驗羊角頭、甜米釀。</div>
-                        <div class="alert-tag alert-info">男女分開浴池</div>
+                    <div class="time">09:00</div>
+                    <div class="content">
+                        <div class="spot-title">早餐: 倫敦貝果博物館 <a href="https://www.google.com/maps/search/?api=1&query=London+Bagel+Museum+Anguk" target="_blank"><i class="fa-solid fa-map-location-dot map-icon"></i></a></div>
+                        <div class="spot-desc">排隊名店，建議派人先去抽號碼牌。</div>
                     </div>
                 </div>
                 <div class="timeline-item">
-                    <div class="time">PM</div>
-                    <div class="activity">
-                        <div class="activity-title">塗鴉秀 & 現代百貨</div>
-                        <div class="activity-desc">The Painters @ 光化門劇場 -> 汝矣島現代百貨。</div>
+                    <div class="time">10:30</div>
+                    <div class="content">
+                        <div class="spot-title">東廟 SPAREX 汗蒸幕</div>
+                        <div class="spot-desc">體驗韓式桑拿、羊角頭、喝甜米釀。</div>
+                        <div class="tags-container">
+                            <span class="tag danger">地板濕滑注意長輩</span>
+                            <span class="tag info">男女分開</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="time">13:00</div>
+                    <div class="content">
+                        <div class="spot-title">午餐: 東廟馬鈴薯排骨湯</div>
+                        <div class="spot-desc">平價道地美食，肉質軟嫩。</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="time">17:00</div>
+                    <div class="content">
+                        <div class="spot-title">塗鴉秀 (光化門)</div>
+                        <div class="spot-desc">結合繪畫、舞蹈、喜劇的無語言表演，小孩也愛。</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="time">19:30</div>
+                    <div class="content">
+                        <div class="spot-title">汝矣島現代百貨</div>
+                        <div class="spot-desc">首爾最大百貨，室內花園絕美。</div>
+                        <div class="tags-container">
+                            <span class="tag food">晚餐: B1美食街選擇多</span>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="day-card" style="border-left: 5px solid var(--sakura);">
-            <div class="day-header" style="background: var(--sakura);">
-                <span>Day 4 • 01/28 (Wed)</span>
-                <span>南怡島包車一日遊</span>
+        <div class="day-card day-snow">
+            <div class="day-header">
+                <span>Day 4 • 01/28 (三)</span>
+                <span><i class="fa-regular fa-snowflake"></i> 加平包車一日遊</span>
             </div>
             <div class="day-body">
                 <div class="timeline-item">
-                    <div class="time">全日</div>
-                    <div class="activity">
-                        <div class="activity-title">魚飛溪谷 & 南怡島 & 晨靜樹木園</div>
-                        <div class="activity-desc">重點：冰谷網美照、冬季戀歌場景、小火車(3000韓元)。</div>
-                        <div class="alert-tag alert-warning"><i class="fa-solid fa-snowflake"></i> 雪地濕滑小心跌倒</div>
-                        <div class="alert-tag alert-info">10歲與70歲建議搭小火車</div>
+                    <div class="time">09:00</div>
+                    <div class="content">
+                        <div class="spot-title">魚飛溪谷 (冰谷)</div>
+                        <div class="spot-desc">冬季限定冰柱奇景，彷彿艾莎女王的場景。</div>
+                        <div class="tags-container">
+                            <span class="tag danger"><i class="fa-solid fa-person-falling"></i> 地面結冰極滑</span>
+                        </div>
                     </div>
                 </div>
                 <div class="timeline-item">
-                    <div class="time">住宿</div>
-                    <div class="activity">
-                        <div class="activity-title">RYSE 傲途格精選酒店</div>
-                        <div class="activity-desc">弘大區域，設計感強。</div>
+                    <div class="time">11:00</div>
+                    <div class="content">
+                        <div class="spot-title">南怡島 <a href="https://www.google.com/maps/search/?api=1&query=Nami+Island" target="_blank"><i class="fa-solid fa-map-location-dot map-icon"></i></a></div>
+                        <div class="spot-desc">冬季戀歌拍攝地，必拍水杉路。建議搭小火車。</div>
+                        <div class="tags-container">
+                            <span class="tag info">小火車 3000KRW</span>
+                            <span class="tag food">午餐: 碼頭旁春川辣雞</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="time">15:00</div>
+                    <div class="content">
+                        <div class="spot-title">晨靜樹木園</div>
+                        <div class="spot-desc">五色星光庭園展，夜晚點燈後如夢似幻。</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="time">CheckIn</div>
+                    <div class="content">
+                        <div class="spot-title">RYSE 傲途格精選酒店</div>
+                        <div class="spot-desc">位於弘大，設計感強烈，交通極便利。</div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="day-card" style="border-left: 5px solid var(--lego);">
-            <div class="day-header" style="background: var(--lego);">
-                <span>Day 5 • 01/29 (Thu)</span>
-                <span>樂天世界塔</span>
+        <div class="day-card day-lego">
+            <div class="day-header">
+                <span>Day 5 • 01/29 (四)</span>
+                <span><i class="fa-solid fa-building"></i> 樂天世界塔</span>
             </div>
             <div class="day-body">
                 <div class="timeline-item">
                     <div class="time">10:00</div>
-                    <div class="activity">
-                        <div class="activity-title">樂天水族館 & Seoul Sky</div>
-                        <div class="activity-desc">118F 玻璃地板 (Sky Deck)、120F 露天觀景台。</div>
-                        <div class="alert-tag alert-warning">高血壓/懼高 長輩斟酌</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="day-card">
-            <div class="day-header">
-                <span>Day 6 • 01/30 (Fri)</span>
-                <span>雙方案選擇日</span>
-            </div>
-            <div class="day-body">
-                <div class="toggle-container">
-                    <div class="toggle-btn active" onclick="togglePlan('A')">A. 戶外健行</div>
-                    <div class="toggle-btn" onclick="togglePlan('B')">B. 弘大逛街</div>
-                </div>
-
-                <div id="plan-A">
-                    <div class="timeline-item">
-                        <div class="time">A案</div>
-                        <div class="activity">
-                            <div class="activity-title">紺岳山 & 韓屋村 & 津寬寺</div>
-                            <div class="activity-desc">享受自然與寧靜。</div>
-                            <div class="alert-tag alert-warning"><i class="fa-solid fa-person-cane"></i> 長輩體力考驗</div>
+                    <div class="content">
+                        <div class="spot-title">樂天世界水族館</div>
+                        <div class="spot-desc">擁有超大水槽與小白鯨，小孩的最愛。</div>
+                        <div class="tags-container">
+                            <span class="tag info">地鐵蠶室站直通</span>
                         </div>
                     </div>
                 </div>
-
-                <div id="plan-B" style="display: none;">
-                    <div class="timeline-item">
-                        <div class="time">B案</div>
-                        <div class="activity">
-                            <div class="activity-title">弘大商圈逛爆</div>
-                            <div class="activity-desc">服飾店、文創小物、咖啡廳巡禮。</div>
-                            <div class="alert-tag alert-info">適合姊姊/年輕人</div>
+                <div class="timeline-item">
+                    <div class="time">12:30</div>
+                    <div class="content">
+                        <div class="spot-title">午餐: 樂天百貨美食街</div>
+                        <div class="spot-desc">建議：Viking's Wharf (需預約) 或 Tasting Room。</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="time">14:30</div>
+                    <div class="content">
+                        <div class="spot-title">Seoul Sky 觀景台</div>
+                        <div class="spot-desc">世界第五高樓。118F 透明地板挑戰膽量。</div>
+                        <div class="tags-container">
+                            <span class="tag danger">長輩高血壓注意</span>
+                            <span class="tag info">120F 露天台</span>
                         </div>
                     </div>
                 </div>
@@ -509,231 +568,321 @@
 
         <div class="day-card">
             <div class="day-header">
-                <span>Day 7 • 01/31 (Sat)</span>
-                <span>冰釣體驗</span>
+                <span>Day 6 • 01/30 (五)</span>
+                <span><i class="fa-solid fa-arrows-split-up-and-left"></i> 雙方案選擇</span>
+            </div>
+            
+            <div class="toggle-wrapper">
+                <div class="toggle-btn active" onclick="setPlan('A')">A. 自然人文 (包車)</div>
+                <div class="toggle-btn" onclick="setPlan('B')">B. 弘大逛街 (自由)</div>
+            </div>
+
+            <div class="day-body" id="plan-content">
+                </div>
+        </div>
+
+        <div class="day-card day-snow">
+            <div class="day-header">
+                <span>Day 7 • 01/31 (六)</span>
+                <span><i class="fa-solid fa-fish-fins"></i> 華川冰釣</span>
             </div>
             <div class="day-body">
                 <div class="timeline-item">
                     <div class="time">08:20</div>
-                    <div class="activity">
-                        <div class="activity-title">華川山鱒魚冰釣</div>
-                        <div class="activity-desc">包車前往 (車程 2.5hr)。含雪橇體驗。</div>
-                        <div class="alert-tag alert-warning"><i class="fa-solid fa-temperature-arrow-down"></i> 極凍！暖暖包貼滿</div>
+                    <div class="content">
+                        <div class="spot-title">集合出發</div>
+                        <div class="spot-desc">弘大入口站 8號出口集合。車程約 2.5 小時。</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="time">11:00</div>
+                    <div class="content">
+                        <div class="spot-title">山鱒魚冰釣體驗</div>
+                        <div class="spot-desc">CNN譽為冬季七大奇蹟。含烤魚、雪橇體驗。</div>
+                        <div class="tags-container">
+                            <span class="tag danger"><i class="fa-solid fa-temperature-arrow-down"></i> 極凍警告 (-10°C)</span>
+                            <span class="tag info">全身貼滿暖暖包</span>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-        
+
         <div class="day-card">
-             <div class="day-header">
-                <span>Day 8 • 02/01 (Sun)</span>
-                <span>返台</span>
+            <div class="day-header">
+                <span>Day 8 • 02/01 (日)</span>
+                <span><i class="fa-solid fa-plane-departure"></i> 返台</span>
             </div>
             <div class="day-body">
                 <div class="timeline-item">
-                    <div class="time">AM</div>
-                    <div class="activity">
-                        <div class="activity-title">前往金浦機場</div>
-                        <div class="activity-desc">搭乘地鐵/包車。</div>
+                    <div class="time">09:30</div>
+                    <div class="content">
+                        <div class="spot-title">前往金浦機場</div>
+                        <div class="spot-desc">搭乘地鐵機場快線 (AREX)。</div>
+                        <div class="tags-container">
+                            <span class="tag danger"><i class="fa-solid fa-elevator"></i> 務必確認電梯位置</span>
+                            <span class="tag info">行李多建議叫車</span>
+                        </div>
                     </div>
                 </div>
                 <div class="timeline-item">
                     <div class="time">13:45</div>
-                    <div class="activity">
-                        <div class="activity-title">起飛 CI261</div>
+                    <div class="content">
+                        <div class="spot-title">起飛 CI261</div>
+                        <div class="spot-desc">再見首爾！平安返台。</div>
                     </div>
                 </div>
             </div>
         </div>
+        
         <div style="height: 50px;"></div>
     </div>
 
     <div id="tab-lang" class="tab-content">
-        <h3 style="margin-top:0;">指指通 (點擊放大)</h3>
-        <div class="lang-grid">
-            <div class="lang-card">
-                <span class="lang-jp">우리 일곱 명은 테이블을 나눠 앉을 수 있습니다.</span>
-                <span class="lang-cn">我們7個人，可以分桌坐</span>
+        <h2 style="color:var(--primary); text-align:center;">指指通卡片</h2>
+        <p style="text-align:center; color:var(--text-sub);">點餐時直接出示手機畫面給店員看</p>
+        <div class="trans-grid">
+            <div class="trans-card" style="border-left-color: var(--warning);">
+                <span class="kr-text">한 분은 소고기를 못 드세요</span>
+                <span class="tw-text">其中一位不能吃牛肉 (重要!)</span>
             </div>
-            <div class="lang-card" style="border: 2px solid var(--warning);">
-                <span class="lang-jp">그 중 한 명은 소고기를 먹지 않는다 (중요!)</span>
-                <span class="lang-cn">其中一位不吃牛肉 (重要!)</span>
+            <div class="trans-card">
+                <span class="kr-text">7명입니다. 자리를 나눠서 앉아도 괜찮아요</span>
+                <span class="tw-text">我們7個人，分開坐也沒關係</span>
             </div>
-            <div class="lang-card">
-                <span class="lang-jp">매운맛을 넣지 마세요</span>
-                <span class="lang-cn">請不要加辣</span>
+            <div class="trans-card">
+                <span class="kr-text">덜 맵게 해주세요</span>
+                <span class="tw-text">請做不辣 / 小辣 (給小孩)</span>
             </div>
-            <div class="lang-card">
-                <span class="lang-jp">중국어 메뉴가 있나요？</span>
-                <span class="lang-cn">請問有中文菜單嗎？</span>
+            <div class="trans-card">
+                <span class="kr-text">메뉴판 좀 주세요</span>
+                <span class="tw-text">請給我菜單</span>
             </div>
-            <div class="lang-card">
-                <span class="lang-jp">화장실이 어디에 있나요？</span>
-                <span class="lang-cn">請問廁所在哪裡？</span>
+            <div class="trans-card">
+                <span class="kr-text">계산서 주세요</span>
+                <span class="tw-text">請給我結帳單</span>
             </div>
-            <div class="lang-card">
-                <span class="lang-jp">계산 부탁드립니다</span>
-                <span class="lang-cn">麻煩結帳</span>
+            <div class="trans-card">
+                <span class="kr-text">엘리베이터는 어디에 있나요?</span>
+                <span class="tw-text">請問電梯在哪裡？ (長輩需要)</span>
             </div>
         </div>
     </div>
 
-    <div id="tab-kids" class="tab-content">
-        <div class="mission-group">
-            <div class="mission-title">👦 10歲弟弟的挑戰 (Lv.1)</div>
-            <div id="mission-list-junior">
-                </div>
-        </div>
+    <div id="tab-mission" class="tab-content">
+        <h2 style="color:var(--primary); text-align:center;">小小探險家</h2>
         
-        <div class="mission-group">
-            <div class="mission-title">👧 16歲姊姊的任務 (Lv.3)</div>
-            <div id="mission-list-senior">
-                </div>
-        </div>
+        <div class="mission-header"><i class="fa-solid fa-child"></i> 10歲弟弟 (Lv.1)</div>
+        <div id="list-junior"></div>
+
+        <div class="mission-header"><i class="fa-solid fa-user-graduate"></i> 16歲姊姊 (Lv.3)</div>
+        <div id="list-senior"></div>
     </div>
-    
+
     <div id="tab-tools" class="tab-content">
-        <div class="day-card">
-             <div class="day-body">
-                 <h3>實用工具</h3>
-                 <p><i class="fa-solid fa-cloud-sun"></i> 當地氣溫：首爾 1月均溫 -6°C ~ 1°C</p>
-                 <p><i class="fa-solid fa-won-sign"></i> 匯率參考：1 TWD ≈ 42 KRW</p>
-                 <hr>
-                 <h4>緊急聯絡</h4>
-                 <p>報警: 112 | 救護: 119</p>
-                 <p>外交部緊急聯絡: +82-10-9093-8738</p>
-             </div>
+        <h2 style="color:var(--primary);">實用工具</h2>
+        
+        <div class="calc-box">
+            <h3 style="margin-top:0;">💰 匯率試算 (預設 41)</h3>
+            <div class="input-group">
+                <label>韓元 (KRW)</label>
+                <input type="number" id="krw-input" placeholder="輸入韓元金額" oninput="convertMoney('krw')">
+            </div>
+            <div class="input-group">
+                <label>台幣 (TWD)</label>
+                <input type="number" id="twd-input" placeholder="約等於台幣" oninput="convertMoney('twd')">
+            </div>
+            <p style="font-size:0.8rem; color:#999; text-align:right;">*僅供參考，不含手續費</p>
+        </div>
+
+        <div class="day-card" style="margin-top:20px;">
+            <div class="day-body" style="padding:15px;">
+                <h4>📞 緊急聯絡</h4>
+                <p>報警: 112 | 救護: 119</p>
+                <p>駐韓代表處: +82-10-9093-8738</p>
+                <hr style="border:0; border-top:1px solid #eee;">
+                <h4>🚇 地鐵小撇步</h4>
+                <p>長輩與行李務必使用 <b>KakaoMetro</b> App 查詢「電梯路徑」。</p>
+            </div>
         </div>
     </div>
 
     <nav class="bottom-nav">
-        <div class="nav-item active" onclick="switchTab('schedule', this)">
+        <div class="nav-btn active" onclick="switchTab('schedule', this)">
             <i class="fa-solid fa-calendar-day"></i> 行程
         </div>
-        <div class="nav-item" onclick="switchTab('lang', this)">
+        <div class="nav-btn" onclick="switchTab('lang', this)">
             <i class="fa-solid fa-language"></i> 翻譯
         </div>
-        <div class="nav-item" onclick="switchTab('kids', this)">
+        <div class="nav-btn" onclick="switchTab('mission', this)">
             <i class="fa-solid fa-gamepad"></i> 任務
         </div>
-        <div class="nav-item" onclick="switchTab('tools', this)">
-            <i class="fa-solid fa-toolbox"></i> 工具
+        <div class="nav-btn" onclick="switchTab('tools', this)">
+            <i class="fa-solid fa-calculator"></i> 工具
         </div>
     </nav>
 
     <script>
-        // --- 1. Countdown Logic ---
-        function updateCountdown() {
-            const targetDate = new Date("2026-01-25T00:00:00").getTime();
-            const now = new Date().getTime();
-            const distance = targetDate - now;
+        // Data & State
+        const missions = {
+            junior: [
+                "在便利商店買到自己喜歡的飲料",
+                "拍到一張好笑的雕像照片",
+                "學會說「康撒哈咪搭」(謝謝)",
+                "在南怡島找到雪人",
+                "幫阿公阿嬤提一次東西"
+            ],
+            senior: [
+                "用翻譯App成功點餐一次",
+                "找到地鐵站最近的電梯出口",
+                "幫全家拍一張完美的合照",
+                "記住飯店的韓文地址",
+                "在弘大找到一家酷酷的店"
+            ]
+        };
 
-            if (distance < 0) {
-                document.getElementById("timer").innerHTML = "旅程中!";
-                return;
-            }
-
-            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
-            document.getElementById("timer").innerHTML = days + " 天";
-        }
+        const planAContent = `
+            <div class="timeline-item">
+                <div class="time">全日</div>
+                <div class="content">
+                    <div class="spot-title">紺岳山 & 津寬寺</div>
+                    <div class="spot-desc">走入山林享受寧靜，參觀傳統韓屋村。</div>
+                    <div class="tags-container">
+                        <span class="tag danger">長輩體力大考驗</span>
+                    </div>
+                </div>
+            </div>`;
         
-        setInterval(updateCountdown, 1000);
-        updateCountdown();
+        const planBContent = `
+            <div class="timeline-item">
+                <div class="time">全日</div>
+                <div class="content">
+                    <div class="spot-title">弘大商圈逛街</div>
+                    <div class="spot-desc">服飾、美妝、咖啡廳一級戰區。</div>
+                    <div class="tags-container">
+                        <span class="tag info">姊姊的主場</span>
+                        <span class="tag danger">人多注意走散</span>
+                    </div>
+                </div>
+            </div>`;
 
-        // --- 2. Tab Switching Logic ---
-        function switchTab(tabId, navElement) {
-            // Hide all tabs
-            document.querySelectorAll('.tab-content').forEach(el => {
-                el.classList.remove('active');
-            });
-            // Show selected tab
-            document.getElementById('tab-' + tabId).classList.add('active');
+        // Initialization
+        window.onload = function() {
+            updateCountdown();
+            renderMissions();
+            setPlan('A'); // Default plan
+            loadMissionState();
+        };
 
-            // Update nav active state
-            document.querySelectorAll('.nav-item').forEach(el => {
-                el.classList.remove('active');
-            });
-            navElement.classList.add('active');
+        // 1. Countdown Logic
+        function updateCountdown() {
+            const target = new Date("2026-01-25T00:00:00").getTime();
+            const now = new Date().getTime();
+            const diff = target - now;
             
-            // Scroll to top
+            if (diff < 0) {
+                document.getElementById("countdown").innerText = "旅程中";
+            } else {
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                document.getElementById("countdown").innerText = days + " 天";
+            }
+        }
+
+        // 2. Tab Switching
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+            
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
             window.scrollTo(0,0);
         }
 
-        // --- 3. Day 6 Toggle Logic ---
-        function togglePlan(plan) {
-            const planA = document.getElementById('plan-A');
-            const planB = document.getElementById('plan-B');
+        // 3. Plan Toggle
+        function setPlan(plan) {
+            const container = document.getElementById('plan-content');
             const btns = document.querySelectorAll('.toggle-btn');
-
-            if (plan === 'A') {
-                planA.style.display = 'block';
-                planB.style.display = 'none';
+            
+            if(plan === 'A') {
+                container.innerHTML = planAContent;
                 btns[0].classList.add('active');
                 btns[1].classList.remove('active');
             } else {
-                planA.style.display = 'none';
-                planB.style.display = 'block';
+                container.innerHTML = planBContent;
                 btns[0].classList.remove('active');
                 btns[1].classList.add('active');
             }
         }
 
-        // --- 4. Kids Mission Logic with LocalStorage ---
-        const juniorMissions = [
-            { id: 'j1', text: '拍到一張好笑的雕像照片' },
-            { id: 'j2', text: '在便利商店買到想喝的飲料' },
-            { id: 'j3', text: '學會說「謝謝」的韓文' },
-            { id: 'j4', text: '在南怡島找到雪人' },
-            { id: 'j5', text: '幫阿公阿嬤提一次戰利品' }
-        ];
+        // 4. Mission Logic (Render & LocalStorage)
+        function renderMissions() {
+            const jContainer = document.getElementById('list-junior');
+            const sContainer = document.getElementById('list-senior');
 
-        const seniorMissions = [
-            { id: 's1', text: '幫全家人拍一張完美的合照' },
-            { id: 's2', text: '用翻譯App成功點餐一次' },
-            { id: 's3', text: '找到地鐵站最近的電梯出口' },
-            { id: 's4', text: '記住飯店韓文地址並帶路' },
-            { id: 's5', text: '在弘大找到最酷的小店' }
-        ];
-
-        function renderMissions(list, containerId) {
-            const container = document.getElementById(containerId);
-            const savedState = JSON.parse(localStorage.getItem('seoul_missions')) || {};
-
-            list.forEach(mission => {
-                const isChecked = savedState[mission.id] ? 'checked' : '';
-                const completedClass = savedState[mission.id] ? 'completed' : '';
-                
-                const html = `
-                    <div class="task-item ${completedClass}" id="row-${mission.id}">
-                        <input type="checkbox" id="${mission.id}" ${isChecked} onchange="toggleMission('${mission.id}')">
-                        <span>${mission.text}</span>
-                    </div>
-                `;
-                container.innerHTML += html;
+            missions.junior.forEach((txt, idx) => {
+                jContainer.innerHTML += createMissionHTML('j', idx, txt);
+            });
+            missions.senior.forEach((txt, idx) => {
+                sContainer.innerHTML += createMissionHTML('s', idx, txt);
             });
         }
 
-        function toggleMission(id) {
-            const checkbox = document.getElementById(id);
-            const row = document.getElementById('row-' + id);
-            
-            // Toggle visual style
-            if (checkbox.checked) {
-                row.classList.add('completed');
-            } else {
-                row.classList.remove('completed');
-            }
-
-            // Save to LocalStorage
-            const savedState = JSON.parse(localStorage.getItem('seoul_missions')) || {};
-            savedState[id] = checkbox.checked;
-            localStorage.setItem('seoul_missions', JSON.stringify(savedState));
+        function createMissionHTML(type, idx, text) {
+            return `
+                <label class="task-row" id="row-${type}-${idx}">
+                    <input type="checkbox" id="chk-${type}-${idx}" onchange="toggleMission('${type}', ${idx})">
+                    <span>${text}</span>
+                </label>
+            `;
         }
 
-        // Initialize Missions
-        renderMissions(juniorMissions, 'mission-list-junior');
-        renderMissions(seniorMissions, 'mission-list-senior');
+        function toggleMission(type, idx) {
+            const chk = document.getElementById(`chk-${type}-${idx}`);
+            const row = document.getElementById(`row-${type}-${idx}`);
+            
+            if(chk.checked) row.classList.add('checked');
+            else row.classList.remove('checked');
 
+            saveMissionState();
+        }
+
+        function saveMissionState() {
+            const state = {};
+            document.querySelectorAll('input[type="checkbox"]').forEach(input => {
+                state[input.id] = input.checked;
+            });
+            localStorage.setItem('seoul_2026_missions', JSON.stringify(state));
+        }
+
+        function loadMissionState() {
+            const saved = localStorage.getItem('seoul_2026_missions');
+            if(saved) {
+                const state = JSON.parse(saved);
+                for(let id in state) {
+                    const el = document.getElementById(id);
+                    if(el) {
+                        el.checked = state[id];
+                        // Trigger visual update
+                        const type = id.split('-')[1];
+                        const idx = id.split('-')[2];
+                        if(state[id]) document.getElementById(`row-${type}-${idx}`).classList.add('checked');
+                    }
+                }
+            }
+        }
+
+        // 5. Currency Converter
+        function convertMoney(source) {
+            const rate = 41; // Estimation
+            const krwInput = document.getElementById('krw-input');
+            const twdInput = document.getElementById('twd-input');
+
+            if(source === 'krw') {
+                twdInput.value = (krwInput.value / rate).toFixed(0);
+            } else {
+                krwInput.value = (twdInput.value * rate).toFixed(0);
+            }
+        }
     </script>
 </body>
 </html>
