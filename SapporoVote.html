@@ -63,6 +63,11 @@ h2{font-family:"Noto Serif TC",serif;font-size:clamp(22px,4vw,30px);margin:0 0 8
 @keyframes ctaTagBob{0%,100%{transform:translateY(0) rotate(3deg)}50%{transform:translateY(-3px) rotate(3deg)}}
 @media(max-width:900px){.flow{grid-template-columns:repeat(6,1fr);gap:10px}.flowbox{grid-column:span 2}.flowbox:nth-child(4),.flowbox:nth-child(5){grid-column:span 3}.flowbox::after{display:none}}
 @media(max-width:640px){.howSec{margin:16px 0 12px}.flow{gap:8px;margin-top:14px}.flowbox{font-size:14.5px;padding:8px 6px;min-height:54px;gap:7px;border-radius:12px}.flowbox .ic{width:30px;height:30px;font-size:17px}}
+.accumNote{margin:12px 0 0;background:var(--grn2);border:1px solid var(--grn);border-radius:12px;padding:10px 14px;font-size:15px}
+.nickRow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 6px}
+.nickRow input{width:min(320px,100%)}
+.loadMsg{margin:0 0 6px;min-height:1.6em}
+.draftMsg{margin:0 0 12px;min-height:1.6em}
 .tallyToggle{background:none;border:0;color:var(--mut);font-size:14px;font-weight:500;padding:6px 2px;text-decoration:underline;text-underline-offset:3px}
 .tallyToggle:hover{color:var(--ink)}
 .card{scroll-margin-top:180px}
@@ -205,6 +210,7 @@ footer a{color:var(--blue)}
 <div class="flowbox"><span class="ic" aria-hidden="true">4</span><span class="ft">看即時排名</span></div>
 <a class="flowbox flowbox--cta" href="#customSec" aria-label="提供私房景點（點我前往推薦表單）"><span class="ctaTag" aria-hidden="true">點我 ↓</span><span class="ic" aria-hidden="true">5</span><span class="ft">提供私房景點</span></a>
 </div>
+<p class="accumNote"><b>不用一次看完，可以分次慢慢選。</b>選到一半關掉頁面，這台裝置會自動還原未送出的選擇；先選幾個送出也可以，之後用同一個暱稱回來載入已投的景點，再繼續加選送出，就會接著累計。</p>
 </section>
 
 <section aria-labelledby="list-h">
@@ -239,15 +245,20 @@ footer a{color:var(--blue)}
 
 <section aria-labelledby="result-h" id="resultSec">
 <h2 id="result-h">送出我的投票</h2>
-<p class="sub">填暱稱後按「送出投票」，票會自動送進統計，不用再複製貼上。同暱稱重複送出以最新一筆為準，投錯了用同一個暱稱重新送出即可。</p>
+<p class="sub">不用一次選完：選擇會自動存在這台裝置，關掉頁面下次打開會還原；也可以先選幾個、填暱稱送出，之後用同一個暱稱回來，按「載入我的投票」把之前投的景點讀回來，再繼續加選送出即可累計。想取消之前投的景點，取消該景點後再送出目前完整清單就會移除。</p>
 <div class="panel">
-<label for="nick"><b>暱稱</b></label><br>
-<input type="text" id="nick" placeholder="例如：阿公、媽媽、小明" autocomplete="off" style="margin:8px 0 14px;width:min(320px,100%)">
+<label for="nick"><b>暱稱</b></label>
+<div class="nickRow">
+<input type="text" id="nick" placeholder="例如：阿公、媽媽、小明" autocomplete="off">
+<button type="button" class="btn o" id="loadVoteBtn">載入我的投票</button>
+</div>
+<p class="msg wait loadMsg" id="loadVoteMsg" role="status" aria-live="polite">回來續投時，填同一個暱稱就會載入之前送出的景點。</p>
+<p class="small draftMsg" id="draftMsg" role="status" aria-live="polite"></p>
 <div class="trans" id="mySel" style="margin-bottom:14px">尚未選擇景點</div>
 <div class="btnrow" style="margin-top:0">
 <button class="btn" id="submitBtn">送出投票</button>
 <button class="btn o" id="topBtn">↑ 回景點清單</button>
-<button class="btn o" id="clearBtn">清除我的選擇</button>
+<button class="btn o" id="clearBtn">清除目前選擇</button>
 </div>
 <p class="msg" id="submitMsg" role="status" aria-live="polite" style="margin:12px 0 0"></p>
 <button class="tallyToggle" id="backupToggle" aria-expanded="false" aria-controls="backupBody" style="margin-top:10px">複製文字備援（送不出去時用）▸</button>
@@ -440,6 +451,63 @@ var TAGLABEL={elder:["長輩友善",""],teen:["青少年會喜歡","teen"],low:[
 var votes={}; /* name -> must|want */
 var region="全部", toggles={elder:false,teen:false,low:false,rain:false,picked:false};
 var $=function(id){return document.getElementById(id)};
+/* 累計制本機草稿：暱稱與目前選擇即時存在這台裝置，關掉頁面下次打開還原；
+   已送出的票仍以試算表為準，草稿另外記住上次載入／送出的清單（base），
+   回來合併時才能分辨「本地取消了哪個」與「其他裝置新增了哪個」，不會把取消的景點加回來。
+   localStorage 不可用（無痕、封鎖等）時靜默降級，投票本身不受影響。 */
+var DRAFT_KEY="sapporoVoteDraft.v1";
+var draftBaseNick="",draftBaseVotes=null; /* 上次已知已送出清單所屬暱稱與內容；null=尚無基準 */
+function copyVotes(v){var o={};if(v)Object.keys(v).forEach(function(k){o[k]=v[k]});return o}
+function validVotes(v){
+var o={};if(!v||typeof v!=="object")return o;
+SPOTS.forEach(function(s){if(v[s[0]]==="must"||v[s[0]]==="want")o[s[0]]=v[s[0]]});
+return o;
+}
+function votesEqual(a,b){
+a=a||{};b=b||{};
+return SPOTS.every(function(s){return (a[s[0]]||"")===(b[s[0]]||"")});
+}
+function draftSubmitted(){
+var nick=$("nick")?$("nick").value.trim():"";
+return !!nick&&draftBaseVotes!==null&&draftBaseNick===nick&&votesEqual(votes,draftBaseVotes);
+}
+function setDraftMsg(text){var el=$("draftMsg");if(el)el.textContent=text||""}
+function saveDraft(){
+try{
+window.localStorage.setItem(DRAFT_KEY,JSON.stringify({
+nick:$("nick")?$("nick").value:"",
+ownerNick:(typeof activeNick==="string"?activeNick:""),
+votes:copyVotes(votes),
+baseNick:draftBaseNick,
+baseVotes:draftBaseVotes===null?null:copyVotes(draftBaseVotes),
+submitted:draftSubmitted(),
+updatedAt:Date.now()
+}));
+}catch(e){/* 草稿存不了就降級為不還原，不擋投票 */}
+}
+function restoreDraft(){
+var raw=null;
+try{raw=window.localStorage.getItem(DRAFT_KEY)}catch(e){return false}
+if(!raw)return false;
+var d=null;
+try{d=JSON.parse(raw)}catch(e){return false}
+if(!d||typeof d!=="object")return false;
+var nick=typeof d.nick==="string"?d.nick:"";
+votes=validVotes(d.votes);
+draftBaseNick=typeof d.baseNick==="string"?d.baseNick:"";
+draftBaseVotes=(d.baseVotes&&typeof d.baseVotes==="object")?validVotes(d.baseVotes):null;
+activeNick=typeof d.ownerNick==="string"?d.ownerNick:"";
+if(nick){$("nick").value=nick;$("customNick").value=nick}
+var m=0,w=0;
+Object.keys(votes).forEach(function(k){if(votes[k]==="must")m++;else w++});
+if(!nick&&!m&&!w)return false;
+if(d.submitted&&draftSubmitted()){
+setDraftMsg("已還原上次送出的選擇（必去 "+m+" 個、想去 "+w+" 個），可以繼續加選；取消某個景點後再送出，就會從你的票移除。");
+}else{
+setDraftMsg("已還原上次未送出的選擇（必去 "+m+" 個、想去 "+w+" 個），可以接著選，選好記得按「送出投票」才會進統計。");
+}
+return true;
+}
 function uniq(a){return a.filter(function(v,i){return a.indexOf(v)===i})}
 var regions=["全部"].concat(uniq(SPOTS.map(function(s){return s[1]})));
 regions.forEach(function(r){var b=document.createElement("button");b.className="chip";b.textContent=r;b.setAttribute("aria-pressed",r===region);b.onclick=function(){region=r;[].forEach.call($("regionChips").children,function(c){c.setAttribute("aria-pressed",c.textContent===r)});render()};$("regionChips").appendChild(b)});
@@ -515,7 +583,9 @@ if(toggles.picked){render()}else{
 var card=b.closest(".card");card.classList.remove("picked-must","picked-want");
 if(votes[n])card.classList.add("picked-"+votes[n]);
 [].forEach.call(card.querySelectorAll(".vote button"),function(x){x.setAttribute("aria-pressed",votes[n]===x.getAttribute("data-v"))})}
-summary()}});
+summary();saveDraft();
+setDraftMsg(draftSubmitted()?"目前選擇與上次送出的清單相同，已存在這台裝置。":"選擇已自動存在這台裝置，關掉頁面下次打開會還原；按「送出投票」才會進統計。");
+}});
 scheduleMap(list);
 }
 /* ===== 全區地圖 ===== */
@@ -561,10 +631,10 @@ function summary(){
 var mustNames=SPOTS.filter(function(s){return votes[s[0]]==="must"}).map(function(s){return s[0]});
 var wantNames=SPOTS.filter(function(s){return votes[s[0]]==="want"}).map(function(s){return s[0]});
 var m=mustNames.length,w=wantNames.length;
-$("selSummary").textContent=(m+w)?("已選 ★必去 "+m+" 個・想去 "+w+" 個"):"尚未選擇景點";
-$("mySel").innerHTML=(m+w)?
-"<b>★ 必去（"+m+"）：</b>"+esc(mustNames.join("、")||"（無）")+"<br><b>想去（"+w+"）：</b>"+esc(wantNames.join("、")||"（無）")
-:"尚未選擇景點，請先在上方卡片按「★ 必去」或「想去」。";
+$("selSummary").textContent=(m+w)?("目前累計 ★必去 "+m+" 個・想去 "+w+" 個"):"尚未選擇景點";
+$("mySel").innerHTML="<b>目前累計：必去 "+m+" 個、想去 "+w+" 個</b>"+((m+w)?
+"<br><b>★ 必去：</b>"+esc(mustNames.join("、")||"（無）")+"<br><b>想去：</b>"+esc(wantNames.join("、")||"（無）")
+:"<br>請先在上方卡片按「★ 必去」或「想去」，選幾個就可以先送出。");
 return{m:m,w:w};
 }
 function genText(){
@@ -582,7 +652,7 @@ if(!$("outText").value)genText();if(!$("outText").value)return;
 var done=function(){$("copyMsg").textContent="已複製，請貼給主辦人"};
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText($("outText").value).then(done,function(){$("outText").select();document.execCommand("copy");done()})}
 else{$("outText").select();document.execCommand("copy");done()}};
-$("clearBtn").onclick=function(){votes={};$("outText").value="";$("copyMsg").textContent="";setSubmitMsg("已清除選擇","wait");render();summary()};
+$("clearBtn").onclick=function(){votes={};$("outText").value="";$("copyMsg").textContent="";setSubmitMsg("已清除目前選擇；如果之前已送出，要再按「送出投票」才會把取消反映到統計。","wait");render();summary();saveDraft();setDraftMsg("已清除目前選擇，草稿已同步更新到這台裝置。")};
 function scrollToSpotList(){var first=document.querySelector("#grid .card");var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;(first||$("list-h")).scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})}
 $("topBtn").onclick=scrollToSpotList;
 $("floatTopBtn").onclick=scrollToSpotList;
@@ -605,6 +675,78 @@ POST 送票（no-cors、text/plain，回應不可讀）；送出後用 ?check=�
 GET 無參數取得即時排名。景點 id 用卡片編號 No. 轉字串（"1"–"56"）。 */
 var APPS_SCRIPT_URL="https://script.google.com/macros/s/AKfycbyU9fzH6G3e1NXcQP6kAJQ7aSXNJeaRaSB1l41Ft_OaYJXPG-AUMzDKPvBVx5pS4_fnJg/exec";
 function setSubmitMsg(text,kind){var el=$("submitMsg");el.textContent=text;el.className="msg"+(kind?" "+kind:"")}
+function setLoadMsg(text,kind){var el=$("loadVoteMsg");el.textContent=text;el.className="msg loadMsg"+(kind?" "+kind:"")}
+/* 累計制：已送出的票存在試算表；用同暱稱載入後與目前選擇聯集合併，
+   再送出合併後的完整清單。只在暱稱變更完成（blur）或按載入按鈕時合併一次，
+   不會在使用者取消選擇後自動把景點加回來。 */
+var activeNick="",loadedNick="",loadedFound=false,loadingVote=false,loadingVotePromise=null;
+function backendVotes(data){
+var out={};
+[["wantIds","want"],["mustIds","must"]].forEach(function(pair){
+(Array.isArray(data[pair[0]])?data[pair[0]]:[]).forEach(function(id){
+var idx=parseInt(String(id).replace(/^spot-/,""),10)-1;
+if(idx>=0&&idx<SPOTS.length)out[SPOTS[idx][0]]=pair[1];
+});
+});
+return out;
+}
+function loadMyVote(force){
+var nick=$("nick").value.trim();
+if(!nick){if(force){setLoadMsg("請先填暱稱，再載入你之前投的景點。","err");$("nick").focus()}return Promise.resolve(false)}
+if(loadingVote)return loadingVotePromise;
+if(!force&&nick===loadedNick)return Promise.resolve(true);
+loadingVote=true;
+var btn=$("loadVoteBtn");btn.disabled=true;btn.textContent="載入中…";
+setLoadMsg("正在載入「"+nick+"」之前送出的投票…","wait");
+loadingVotePromise=fetch(APPS_SCRIPT_URL+"?check="+encodeURIComponent(nick),{cache:"no-store"})
+.then(function(r){return r.json()})
+.then(function(data){
+if(!data||!data.ok)throw new Error("bad response");
+if($("nick").value.trim()!==nick){setLoadMsg("暱稱已變更，請再按一次「載入我的投票」。","wait");return false}
+var saved=backendVotes(data);
+var savedCount=Object.keys(saved).length;
+var switching=!!activeNick&&activeNick!==nick;
+if(switching){
+votes=saved;
+}else if(draftBaseVotes!==null&&draftBaseNick===nick){
+/* 有上次送出清單當基準：以試算表最新清單為底，只套用本地相對基準的新增／變更／取消，
+   這樣未送出的取消不會被加回來，其他裝置新增的也會進來。 */
+var merged=copyVotes(saved);
+SPOTS.forEach(function(s){
+var name=s[0];
+if((votes[name]||"")!==(draftBaseVotes[name]||"")){
+if(votes[name])merged[name]=votes[name];else delete merged[name];
+}
+});
+votes=merged;
+}else{
+Object.keys(saved).forEach(function(name){
+if(saved[name]==="must"||!votes[name])votes[name]=saved[name];
+});
+}
+draftBaseNick=nick;draftBaseVotes=copyVotes(saved);
+activeNick=nick;loadedNick=nick;loadedFound=!!data.found;
+render();summary();saveDraft();
+if(data.found){
+setLoadMsg((switching?"已切換暱稱，":"")+"已載入你之前投的 "+savedCount+" 個景點，可以繼續加選再送出；取消某個景點後再送出，也會從你的票移除。","");
+}else{
+setLoadMsg((switching?"已切換暱稱，":"")+"這個暱稱還沒有送出紀錄，可以先選幾個送出，之後用同名字回來繼續累計。","wait");
+}
+return true;
+})
+.catch(function(){
+setLoadMsg("載入失敗，目前選擇沒有被改動；請檢查網路後再按一次「載入我的投票」。","err");
+return false;
+})
+.then(function(ok){
+loadingVote=false;loadingVotePromise=null;btn.disabled=false;btn.textContent="載入我的投票";
+return ok;
+});
+return loadingVotePromise;
+}
+$("loadVoteBtn").onclick=function(){loadMyVote(true)};
+$("nick").addEventListener("blur",function(){loadMyVote(false)});
+$("nick").addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();loadMyVote(true)}});
 function setBackup(open){$("backupBody").hidden=!open;$("backupToggle").setAttribute("aria-expanded",open);$("backupToggle").textContent=open?"複製文字備援（送不出去時用）▾":"複製文字備援（送不出去時用）▸"}
 $("backupToggle").onclick=function(){setBackup($("backupBody").hidden)};
 function selectedSpots(kind){
@@ -619,9 +761,17 @@ var submitting=false;
 $("submitBtn").onclick=function(){
 if(submitting)return;
 var nick=$("nick").value.trim();
-var must=selectedSpots("must"),want=selectedSpots("want");
 if(!nick){setSubmitMsg("請先填暱稱再送出。","err");$("nick").focus();return}
-if(!must.length&&!want.length){setSubmitMsg("請先選至少一個景點（★ 必去或想去）再送出。","err");return}
+if(nick!==loadedNick){
+setSubmitMsg("先載入「"+nick+"」之前投的景點，合併後再送出，避免覆蓋先前的累計選擇…","wait");
+loadMyVote(true).then(function(ok){
+if(ok&&$("nick").value.trim()===nick)$("submitBtn").click();
+else setSubmitMsg("還沒載入這個暱稱之前的投票，為避免覆蓋先前選擇，請先按「載入我的投票」成功後再送出。","err");
+});
+return;
+}
+var must=selectedSpots("must"),want=selectedSpots("want");
+if(!must.length&&!want.length&&!(loadedFound&&activeNick===nick)){setSubmitMsg("請先選至少一個景點（★ 必去或想去）再送出。","err");return}
 submitting=true;
 var btn=$("submitBtn");btn.disabled=true;btn.textContent="送出中…";
 setSubmitMsg("送出中，正在確認你的票有沒有進統計，請稍等…","wait");
@@ -630,11 +780,18 @@ var deadline=Date.now()+20000;
 function finish(ok){
 submitting=false;btn.disabled=false;btn.textContent="送出投票";
 if(ok){
-setSubmitMsg("送出成功！你的票已進統計，往下看即時排名。","");
+activeNick=nick;loadedNick=nick;loadedFound=true;
+draftBaseNick=nick;draftBaseVotes={};
+must.forEach(function(o){draftBaseVotes[o.name]="must"});
+want.forEach(function(o){draftBaseVotes[o.name]="want"});
+saveDraft(); /* 草稿同步為已送出狀態，選擇保留，下次打開直接接著累計 */
+setDraftMsg(draftSubmitted()?"已送出，選擇保留在這台裝置，下次打開可繼續加選累計。":"已送出剛才的清單；之後變更的選擇已存在這台裝置，記得再按一次「送出投票」。");
+setSubmitMsg("送出成功！目前累計必去 "+must.length+" 個、想去 "+want.length+" 個，已進統計。之後想再加選，用同名字回來繼續選再送出即可。","");
+setLoadMsg("已送出目前完整清單；之後用同一個暱稱回來，會載入這次累計的景點再繼續加選。","");
 loadRanking();
 }else{
 setSubmitMsg("還沒確認到你的票，可能送出失敗。請檢查網路後再按一次「送出投票」；或用下方複製文字備援，把投票文字貼給主辦人。","err");
-setBackup(true);genText();
+if(must.length||want.length){setBackup(true);genText()}
 }
 }
 function pollCheck(){
@@ -672,7 +829,7 @@ try{var parsed=new URL(u);return (parsed.protocol==="http:"||parsed.protocol==="
 function setCustomMsg(text,kind){var el=$("customMsg");el.textContent=text;el.className="msg"+(kind?" "+kind:"")}
 function currentNick(){
 var n=$("customNick").value.trim()||$("nick").value.trim();
-if(n){$("customNick").value=n;$("nick").value=n}
+if(n){$("customNick").value=n;$("nick").value=n;saveDraft()}
 return n;
 }
 function renderCustom(list){
@@ -771,8 +928,8 @@ done();
 $("refreshRankBtn").onclick=loadRanking;
 $("refreshCustomBtn").onclick=loadRanking;
 /* 投票區與推薦表單共用暱稱，任一邊填了自動帶到另一邊 */
-$("nick").addEventListener("input",function(){$("customNick").value=$("nick").value});
-$("customNick").addEventListener("input",function(){$("nick").value=$("customNick").value});
+$("nick").addEventListener("input",function(){$("customNick").value=$("nick").value;saveDraft();if($("nick").value.trim()!==loadedNick)setLoadMsg("暱稱已變更，離開欄位或按「載入我的投票」會讀回這個暱稱之前投的景點。","wait")});
+$("customNick").addEventListener("input",function(){$("nick").value=$("customNick").value;saveDraft()});
 var customSubmitting=false;
 $("customForm").addEventListener("submit",function(ev){
 ev.preventDefault();
@@ -849,6 +1006,7 @@ $("copyRankBtn").hidden=false;
 };
 $("copyRankBtn").onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(rankText);$("tallyMsg").textContent="排名文字已複製"};
 $("cmpGrid").innerHTML=CMP.map(function(c){return '<div class="step"><b>'+c[0]+'</b><p>'+c[1]+'</p></div>'}).join("");
+restoreDraft(); /* 先還原暱稱與選擇，render 才會把卡片按鈕狀態與選票區數量一起還原 */
 render();summary();loadRanking();
 </script>
 </body>
