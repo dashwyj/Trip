@@ -143,9 +143,14 @@ footer a{color:var(--blue)}
 .credit{font-size:11.5px;color:var(--mut);margin:-4px 0 0}
 .credit a{color:var(--mut)}
 .links{display:flex;gap:8px;flex-wrap:wrap;align-content:flex-end}
-@media(min-width:687px){.card .links{min-height:76px}}
 .links a{font-size:13.5px;font-weight:700;color:var(--blue);border:1px solid var(--line);border-radius:999px;padding:5px 12px;text-decoration:none;background:var(--bg)}
 .links a:hover{border-color:var(--blue)}
+/* 景點卡連結列固定一列三顆不換行：窄卡縮小字體與左右 padding，寬卡恢復原尺寸；按鈕不拉伸，只有兩顆的卡維持自然寬度 */
+.card{container-type:inline-size}
+.card .links{flex-wrap:nowrap;gap:5px;align-items:center}
+.card .links a{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:12px;padding:5px 8px}
+@container(min-width:342px){.card .links{gap:8px}.card .links a{font-size:13.5px;padding:5px 12px}}
+@container(max-width:272px){.card .links{gap:4px}.card .links a{font-size:11px;padding:4px 6px}}
 .card.flash{outline:3px solid var(--amb);outline-offset:2px}
 .mapwrap{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card)}
 #map{height:min(62vh,520px);min-height:360px;width:100%}
