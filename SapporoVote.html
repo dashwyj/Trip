@@ -156,6 +156,9 @@ footer a{color:var(--blue)}
 .maptip b{font-size:15px}
 .pin:hover .maptip{display:block}
 @media(hover:none){.pin:hover .maptip{display:none}}
+.secHead{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-bottom:8px}
+.secHead h2{margin:0}
+.secHead .btn{white-space:nowrap}
 .customForm{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
 .customForm .full{grid-column:1/-1}
 .customForm label{font-weight:700;font-size:14.5px;display:block}
@@ -270,7 +273,10 @@ footer a{color:var(--blue)}
 </section>
 
 <section aria-labelledby="custom-h" id="customSec">
+<div class="secHead">
 <h2 id="custom-h">推薦我的私房景點</h2>
+<button type="button" class="btn o" id="customTopBtn">↑ 回景點清單</button>
+</div>
 <p class="sub">清單裡沒有你一定要去的餐廳或地方？在這裡推薦給大家，其他人看到有興趣可以按「支持」，排行程時會一起參考。</p>
 <div class="panel">
 <form id="customForm" class="customForm" novalidate>
@@ -577,7 +583,9 @@ var done=function(){$("copyMsg").textContent="已複製，請貼給主辦人"};
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText($("outText").value).then(done,function(){$("outText").select();document.execCommand("copy");done()})}
 else{$("outText").select();document.execCommand("copy");done()}};
 $("clearBtn").onclick=function(){votes={};$("outText").value="";$("copyMsg").textContent="";setSubmitMsg("已清除選擇","wait");render();summary()};
-$("topBtn").onclick=function(){var first=document.querySelector("#grid .card");(first||$("list-h")).scrollIntoView({behavior:"smooth",block:"start"})};
+function scrollToSpotList(){var first=document.querySelector("#grid .card");(first||$("list-h")).scrollIntoView({behavior:"smooth",block:"start"})}
+$("topBtn").onclick=scrollToSpotList;
+$("customTopBtn").onclick=scrollToSpotList;
 /* ===== Google 試算表自動收集（Apps Script 網頁應用程式）=====
 POST 送票（no-cors、text/plain，回應不可讀）；送出後用 ?check=暱稱 輪詢確認；
 GET 無參數取得即時排名。景點 id 用卡片編號 No. 轉字串（"1"–"56"）。 */
