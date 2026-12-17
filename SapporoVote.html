@@ -123,6 +123,23 @@ footer a{color:var(--blue)}
 .maptip b{font-size:15px}
 .pin:hover .maptip{display:block}
 @media(hover:none){.pin:hover .maptip{display:none}}
+.customForm{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.customForm .full{grid-column:1/-1}
+.customForm label{font-weight:700;font-size:14.5px;display:block}
+.customForm input,.customForm select{width:100%;margin-top:6px}
+.customForm .req{color:var(--red);font-weight:900}
+@media(max-width:640px){.customForm{grid-template-columns:1fr}}
+.customList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:16px;align-items:start}
+@media(max-width:560px){.customList{grid-template-columns:1fr}}
+.customCard{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.customCard h3{margin:0;font-size:18px;line-height:1.35;overflow-wrap:anywhere}
+.customCard .reason{margin:0;font-size:15px;overflow-wrap:anywhere}
+.customFoot{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:2px}
+.supportBtn{border:1.5px solid var(--lav);background:var(--card);color:var(--lav);border-radius:12px;padding:8px 16px;font-weight:900}
+.supportBtn[aria-pressed=true]{background:var(--lav);color:#fff}
+.supportBtn:disabled{cursor:default}
+.supportBtn[aria-pressed=true]:disabled{opacity:1}
+.supportCount{font-weight:900;color:var(--lav);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -215,6 +232,59 @@ footer a{color:var(--blue)}
 <button class="btn o" id="refreshRankBtn">重新整理排名</button></div>
 <p class="small" id="rankMsg" role="status" style="margin:8px 0 0"></p>
 <div id="liveRankOut" style="margin-top:10px"></div>
+</div>
+</section>
+
+<section aria-labelledby="custom-h" id="customSec">
+<h2 id="custom-h">推薦我的私房景點</h2>
+<p class="sub">清單裡沒有你一定要去的餐廳或地方？在這裡推薦給大家，其他人看到有興趣可以按「支持」，排行程時會一起參考。</p>
+<div class="panel">
+<form id="customForm" class="customForm" novalidate>
+<div>
+<label for="customNick">暱稱 <span class="req" aria-hidden="true">*</span></label>
+<input type="text" id="customNick" placeholder="例如：阿公、媽媽、小明" autocomplete="off" maxlength="30">
+</div>
+<div>
+<label for="customName">地點名稱 <span class="req" aria-hidden="true">*</span></label>
+<input type="text" id="customName" placeholder="例如：某間拉麵店、某個景點" autocomplete="off" maxlength="60">
+</div>
+<div>
+<label for="customType">類型</label>
+<select id="customType">
+<option value="餐廳">餐廳</option>
+<option value="景點">景點</option>
+<option value="購物">購物</option>
+<option value="其他">其他</option>
+</select>
+</div>
+<div>
+<label for="customArea">地區</label>
+<select id="customArea">
+<option value="札幌市區">札幌市區</option>
+<option value="小樽・余市・積丹">小樽・余市・積丹</option>
+<option value="富良野・美瑛">富良野・美瑛</option>
+<option value="定山溪">定山溪</option>
+<option value="登別・洞爺湖">登別・洞爺湖</option>
+<option value="旭川">旭川</option>
+<option value="支笏湖・千歲">支笏湖・千歲</option>
+<option value="其他">其他</option>
+</select>
+</div>
+<div class="full">
+<label for="customReason">一句話理由（選填）</label>
+<input type="text" id="customReason" placeholder="為什麼想去？例如：朋友大推的帝王蟹吃到飽" autocomplete="off" maxlength="120">
+</div>
+<div class="full">
+<label for="customMapUrl">Google 地圖連結（選填）</label>
+<input type="text" id="customMapUrl" placeholder="貼上 Google 地圖分享連結，沒填會用名稱自動搜尋" autocomplete="off" inputmode="url">
+</div>
+<div class="full btnrow" style="margin-top:2px">
+<button type="submit" class="btn" id="customSubmitBtn">送出推薦</button>
+<button type="button" class="btn o" id="refreshCustomBtn">重新整理列表</button>
+</div>
+</form>
+<p class="msg" id="customMsg" role="status" aria-live="polite" style="margin:12px 0 0"></p>
+<div id="customListOut"><p class="empty" style="padding:24px 0">私房景點載入中…</p></div>
 </div>
 </section>
 
@@ -339,7 +409,7 @@ uniq(SPOTS.map(function(s){return s[10]})).forEach(function(c){var o=document.cr
 var b=document.createElement("button");b.className="chip tgl";b.textContent=t[1];b.setAttribute("aria-pressed","false");
 b.onclick=function(){toggles[t[0]]=!toggles[t[0]];b.setAttribute("aria-pressed",toggles[t[0]]);render()};$("tglRow").appendChild(b)});
 ["q","catSel","transSel","starSel","sortSel"].forEach(function(id){$(id).addEventListener("input",render);$(id).addEventListener("change",render)});
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 /* 照片優先用本地 assets/spots/；單檔版（如 GitHub Pages 只放 HTML、沒有 assets 資料夾）載入失敗時，
    自動改用照片出處的 Wikimedia Commons 縮圖（No.13 用 Commons 場外市場照片、No.40 用北海道廳原圖），
    兩者都失敗才顯示「照片載入失敗」。 */
@@ -530,19 +600,92 @@ headers:{"Content-Type":"text/plain;charset=utf-8"},
 body:JSON.stringify({nickname:nick,must:must,want:want})
 }).then(pollCheck).catch(pollCheck);
 };
-/* ===== 即時排名 ===== */
-var rankLoading=false,rankLoaded=false;
+/* ===== 即時排名＋自定義私房景點（共用同一次 GET）===== */
+var rankLoading=false,rankLoaded=false,customLoaded=false;
+var supportedIds={}; /* 本次瀏覽已支持的自定義景點 id（後端同暱稱重複支持也只算一次） */
+function fetchData(){
+return fetch(APPS_SCRIPT_URL,{cache:"no-store"})
+.then(function(r){return r.json()})
+.then(function(data){if(!data||!data.ok)throw new Error("bad response");return data});
+}
+function validHttpUrl(u){
+u=String(u||"").trim();
+if(!/^https?:\/\//i.test(u))return "";
+try{var parsed=new URL(u);return (parsed.protocol==="http:"||parsed.protocol==="https:")?u:""}catch(e){return ""}
+}
+function setCustomMsg(text,kind){var el=$("customMsg");el.textContent=text;el.className="msg"+(kind?" "+kind:"")}
+function currentNick(){
+var n=$("customNick").value.trim()||$("nick").value.trim();
+if(n){$("customNick").value=n;$("nick").value=n}
+return n;
+}
+function renderCustom(list){
+customLoaded=true;
+var items=Array.isArray(list)?list.slice():[];
+items.sort(function(a,b){return (Number(b&&b.support)||0)-(Number(a&&a.support)||0)});
+if(!items.length){
+$("customListOut").innerHTML='<p class="empty" style="padding:24px 0">還沒有人推薦，快來推薦你的私房景點</p>';
+return;
+}
+$("customListOut").innerHTML='<div class="customList">'+items.map(function(it){
+it=it||{};
+var id=String(it.id==null?"":it.id);
+var name=String(it.name||"（未填名稱）");
+var support=Number(it.support)||0;
+var mapUrl=validHttpUrl(it.mapUrl)||("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(name)+"&hl=zh-TW");
+var badges="";
+if(it.type)badges+='<span class="b teen">'+esc(it.type)+'</span>';
+if(it.area)badges+='<span class="b">'+esc(it.area)+'</span>';
+var done=!!supportedIds[id];
+return '<article class="customCard">'+
+(badges?'<div class="badges">'+badges+'</div>':"")+
+'<h3>'+esc(name)+'</h3>'+
+'<div class="meta">推薦人：'+esc(it.nickname||"未具名")+'</div>'+
+(it.reason?'<p class="reason">'+esc(it.reason)+'</p>':"")+
+'<div class="customFoot"><span class="supportCount">支持 '+support+' 人</span>'+
+'<span class="links"><a href="'+esc(mapUrl)+'" target="_blank" rel="noopener">開地圖 ↗</a></span>'+
+'<button type="button" class="supportBtn" data-support-id="'+esc(id)+'" data-support-name="'+esc(name)+'" aria-pressed="'+done+'"'+(done?" disabled":"")+'>'+(done?"♥ 已支持":"♡ 支持")+'</button></div></article>';
+}).join("")+'</div>';
+[].forEach.call(document.querySelectorAll("[data-support-id]"),function(b){
+b.onclick=function(){supportCustom(b.getAttribute("data-support-id"),b.getAttribute("data-support-name"),b)};
+});
+}
+function supportCustom(id,name,btn){
+if(!id||supportedIds[id])return;
+var nick=currentNick();
+if(!nick){
+setCustomMsg("請先填暱稱，再按支持。","err");
+$("customNick").focus();
+return;
+}
+btn.disabled=true;btn.textContent="支持中…";
+setCustomMsg("正在送出你對「"+name+"」的支持…","wait");
+fetch(APPS_SCRIPT_URL,{
+method:"POST",mode:"no-cors",
+headers:{"Content-Type":"text/plain;charset=utf-8"},
+body:JSON.stringify({action:"support",nickname:nick,customId:id})
+}).catch(function(){}).then(function(){
+/* 後端同暱稱重複支持只算一次；送出後重新讀列表更新支持數 */
+supportedIds[id]=true;
+return fetchData().then(function(data){
+renderCustom(data.custom);
+setCustomMsg("已支持「"+name+"」，謝謝你的支持！","");
+}).catch(function(){
+btn.setAttribute("aria-pressed","true");btn.textContent="♥ 已支持";
+setCustomMsg("支持已送出，但列表暫時讀不到，稍後按「重新整理列表」確認支持數。","err");
+});
+});
+}
 function loadRanking(){
 if(rankLoading)return;
 rankLoading=true;
 var btn=$("refreshRankBtn");btn.disabled=true;
 $("rankMsg").textContent="排名更新中…";
 var done=function(){rankLoading=false;btn.disabled=false};
-fetch(APPS_SCRIPT_URL,{cache:"no-store"})
-.then(function(r){return r.json()})
+fetchData()
 .then(function(data){
-if(!data||!data.ok)throw new Error("bad response");
 rankLoaded=true;
+renderCustom(data.custom);
 $("voterCount").textContent="目前已投票 "+(data.voterCount||0)+" 人";
 var tally=data.tally||{};
 var rows=Object.keys(tally).map(function(id){
@@ -564,11 +707,66 @@ done();
 })
 .catch(function(){
 if(!rankLoaded)$("voterCount").textContent="排名暫時讀不到";
+if(!customLoaded)$("customListOut").innerHTML='<p class="empty" style="padding:24px 0">私房景點列表暫時讀不到，可能是網路問題，稍後按「重新整理列表」再試。</p>';
 $("rankMsg").textContent="排名暫時讀不到，可能是網路問題；投票送出不受影響，稍後按「重新整理排名」再試。";
 done();
 });
 }
 $("refreshRankBtn").onclick=loadRanking;
+$("refreshCustomBtn").onclick=loadRanking;
+/* 投票區與推薦表單共用暱稱，任一邊填了自動帶到另一邊 */
+$("nick").addEventListener("input",function(){$("customNick").value=$("nick").value});
+$("customNick").addEventListener("input",function(){$("nick").value=$("customNick").value});
+var customSubmitting=false;
+$("customForm").addEventListener("submit",function(ev){
+ev.preventDefault();
+if(customSubmitting)return;
+var nick=currentNick();
+var name=$("customName").value.trim();
+var type=$("customType").value;
+var area=$("customArea").value;
+var reason=$("customReason").value.trim();
+var mapUrlRaw=$("customMapUrl").value.trim();
+if(!nick){setCustomMsg("請先填暱稱再送出推薦。","err");$("customNick").focus();return}
+if(!name){setCustomMsg("請填地點名稱再送出推薦。","err");$("customName").focus();return}
+var mapUrl="";
+if(mapUrlRaw){
+mapUrl=validHttpUrl(mapUrlRaw);
+if(!mapUrl){setCustomMsg("Google 地圖連結格式不正確，請貼上以 http:// 或 https:// 開頭的連結，或留空自動搜尋。","err");$("customMapUrl").focus();return}
+}
+customSubmitting=true;
+var btn=$("customSubmitBtn");btn.disabled=true;btn.textContent="送出中…";
+setCustomMsg("送出中，正在確認你的推薦有沒有進列表，請稍等…","wait");
+var deadline=Date.now()+20000;
+function finish(ok){
+customSubmitting=false;btn.disabled=false;btn.textContent="送出推薦";
+if(ok){
+$("customName").value="";$("customReason").value="";$("customMapUrl").value="";
+setCustomMsg("推薦成功！「"+name+"」已出現在下方列表，其他人可以按支持了。","");
+loadRanking();
+}else{
+setCustomMsg("還沒確認到你的推薦，可能送出失敗。請檢查網路後再按一次「送出推薦」。","err");
+}
+}
+function pollCustom(){
+fetchData().then(function(data){
+var found=(Array.isArray(data.custom)?data.custom:[]).some(function(it){
+return it&&String(it.nickname||"").trim()===nick&&String(it.name||"").trim()===name;
+});
+if(found){renderCustom(data.custom);finish(true);return}
+retry();
+}).catch(retry);
+}
+function retry(){
+if(Date.now()<deadline)setTimeout(pollCustom,1500);
+else finish(false);
+}
+fetch(APPS_SCRIPT_URL,{
+method:"POST",mode:"no-cors",
+headers:{"Content-Type":"text/plain;charset=utf-8"},
+body:JSON.stringify({action:"custom",nickname:nick,name:name,type:type,area:area,reason:reason,mapUrl:mapUrl})
+}).then(pollCustom).catch(pollCustom);
+});
 $("tallyToggle").onclick=function(){var body=$("tallyBody"),open=body.hidden;body.hidden=!open;this.setAttribute("aria-expanded",open);this.textContent=open?"主辦人匯入統計 ▾":"主辦人匯入統計 ▸"};
 var rankText="";
 $("tallyBtn").onclick=function(){
