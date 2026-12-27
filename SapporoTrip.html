@@ -181,10 +181,8 @@
   /* locked map: page scroll must pass through, no pan/zoom gestures */
   .map-frame.leaflet-container{touch-action:pan-y;font-family:inherit}
   .num-marker{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
-    color:#fff;font-weight:900;font-size:16px;line-height:1;
+    color:#fff;font-weight:900;font-size:16px;line-height:1;pointer-events:none;
     border:3px solid #fff;box-shadow:0 2px 6px rgba(61,44,63,.45)}
-  .leaflet-popup-content{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
-    font-weight:900;font-size:16px;margin:10px 14px}
   .map-route{color:var(--muted);font-weight:700;font-size:15.5px;margin-top:8px;line-height:1.55}
 
   /* five blocks per day */
@@ -329,15 +327,6 @@
   <section class="panel" id="panel-stay" role="tabpanel">
     <h2><span class="dot" style="background:var(--purple)">☾</span>住宿（待訂）</h2>
     <div class="rows" id="stay-rows"></div>
-    <div class="card" style="margin-top:16px">
-      <b style="font-size:19px">訂房需求</b>
-      <div class="needs">
-        <span class="chip c-pink">10 人</span>
-        <span class="chip c-yellow">雙床房優先</span>
-        <span class="chip c-green">房間近電梯</span>
-        <span class="chip c-purple">免費取消優先</span>
-      </div>
-    </div>
 
     <h2><span class="dot" style="background:var(--blue)">➜</span>交通（待訂）</h2>
     <div class="rows" id="transport-rows"></div>
@@ -667,45 +656,117 @@ DAYS.forEach(function(d, i){
   });
   dayList.appendChild(card);
 });
-/* ---- locked Leaflet maps: numbered markers only, no pan / zoom ---- */
-var dayMaps = {};
+/* ---- locked Leaflet maps: numbered markers only, no pan / zoom, no popup ----
+   Nearby markers are spread apart on screen so every number stays fully
+   visible; a small dot + dotted line marks the real spot when a number
+   had to move. The numbered list under the map explains each number. */
+var dayMaps = {}, dayMarkers = {}, dayDecor = {};
+function markerIcon(n, k, dx, dy){
+  return L.divIcon({
+    className:"", iconSize:[30,30], iconAnchor:[15 - dx, 15 - dy],
+    html:'<span class="num-marker" style="background:' + COLORS[n - 1] + '">' + (k + 1) + '</span>'
+  });
+}
+function declutterDayMap(n){
+  var map = dayMaps[n], spots = SPOTS[n - 1], markers = dayMarkers[n];
+  if(!map || !spots || !markers) return;
+  if(dayDecor[n]){ map.removeLayer(dayDecor[n]); dayDecor[n] = null; }
+  var size = map.getSize();
+  if(!size.x || !size.y) return;
+  var orig = spots.map(function(sp){
+    var p = map.latLngToContainerPoint([sp[1], sp[2]]);
+    return {x:p.x, y:p.y};
+  });
+  var pos = orig.map(function(p){ return {x:p.x, y:p.y}; });
+  var MIN = 37, EDGE = 17; /* marker is 30px: keep a visible gap, stay on the map */
+  for(var iter = 0; iter < 400; iter++){
+    var moved = false;
+    for(var i = 0; i < pos.length; i++){
+      for(var j = i + 1; j < pos.length; j++){
+        var dx = pos[j].x - pos[i].x, dy = pos[j].y - pos[i].y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if(dist >= MIN) continue;
+        if(dist < 0.01){
+          var ang = (i + 1) * 2.399 + j * 1.7;
+          dx = Math.cos(ang); dy = Math.sin(ang); dist = 1;
+        }
+        var push = (MIN - Math.min(dist, MIN)) / 2 + 0.05;
+        var ux = dx / dist, uy = dy / dist;
+        pos[i].x -= ux * push; pos[i].y -= uy * push;
+        pos[j].x += ux * push; pos[j].y += uy * push;
+        moved = true;
+      }
+    }
+    pos.forEach(function(p){
+      p.x = Math.max(EDGE, Math.min(size.x - EDGE, p.x));
+      p.y = Math.max(EDGE, Math.min(size.y - EDGE, p.y));
+    });
+    if(!moved) break;
+  }
+  var decor = L.layerGroup();
+  pos.forEach(function(p, k){
+    var dx = p.x - orig[k].x, dy = p.y - orig[k].y;
+    markers[k].setIcon(markerIcon(n, k, dx, dy));
+    if(Math.sqrt(dx * dx + dy * dy) > 5){
+      var truePt = [spots[k][1], spots[k][2]];
+      L.polyline([truePt, map.containerPointToLatLng([p.x, p.y])], {
+        color:COLORS[n - 1], weight:2, opacity:.85, dashArray:"1 5",
+        lineCap:"round", interactive:false
+      }).addTo(decor);
+      L.circleMarker(truePt, {
+        radius:4, color:"#fff", weight:2, fillColor:COLORS[n - 1],
+        fillOpacity:1, interactive:false
+      }).addTo(decor);
+    }
+  });
+  decor.addTo(map);
+  dayDecor[n] = decor;
+}
 function fitDayMap(n){
   var m = dayMaps[n], spots = SPOTS[n - 1];
   if(!m || !spots) return;
+  var el = document.getElementById("map-" + n);
+  if(!el || !el.offsetWidth) return;
   m.invalidateSize();
   if(spots.length === 1){
-    m.setView([spots[0][1], spots[0][2]], 14);
+    m.setView([spots[0][1], spots[0][2]], 14, {animate:false});
   } else {
     var bounds = L.latLngBounds(spots.map(function(sp){ return [sp[1], sp[2]]; }));
-    m.fitBounds(bounds, {padding:[26,26], maxZoom:15});
+    m.fitBounds(bounds, {padding:[34,34], maxZoom:15, animate:false});
   }
+  declutterDayMap(n);
 }
 function initDayMap(n){
   if(typeof L === "undefined") return;
   var el = document.getElementById("map-" + n);
-  if(!el || el.offsetParent === null && !el.offsetWidth) return;
+  if(!el || !el.offsetWidth) return;
   if(dayMaps[n]){ fitDayMap(n); return; }
   var spots = SPOTS[n - 1];
   var map = L.map(el, {
     dragging:false, scrollWheelZoom:false, doubleClickZoom:false,
-    touchZoom:false, boxZoom:false, keyboard:false, zoomControl:false
+    touchZoom:false, boxZoom:false, keyboard:false, zoomControl:false,
+    zoomAnimation:false, fadeAnimation:false, markerZoomAnimation:false
   });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom:19,
     attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
-  spots.forEach(function(sp, k){
-    var icon = L.divIcon({
-      className:"", iconSize:[30,30], iconAnchor:[15,15], popupAnchor:[0,-16],
-      html:'<span class="num-marker" style="background:' + COLORS[n - 1] + '">' + (k + 1) + '</span>'
-    });
-    L.marker([sp[1], sp[2]], {icon:icon, keyboard:false})
-      .addTo(map)
-      .bindPopup((k + 1) + " " + sp[0]);
+  dayMarkers[n] = spots.map(function(sp, k){
+    return L.marker([sp[1], sp[2]], {
+      icon:markerIcon(n, k, 0, 0), keyboard:false, interactive:false
+    }).addTo(map);
   });
   dayMaps[n] = map;
   fitDayMap(n);
 }
+/* container width changes (rotate / resize) can re-overlap markers: re-spread */
+var mapResizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(mapResizeTimer);
+  mapResizeTimer = setTimeout(function(){
+    Object.keys(dayMaps).forEach(function(n){ fitDayMap(parseInt(n, 10)); });
+  }, 200);
+});
 function openDay(n, scroll){
   var card = document.getElementById("day-" + n);
   if(!card) return;
