@@ -196,8 +196,26 @@
   .map-frame.leaflet-container{touch-action:pan-y;font-family:inherit}
   .num-marker{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
     color:#fff;font-weight:900;font-size:16px;line-height:1;pointer-events:none;
-    border:3px solid #fff;box-shadow:0 2px 6px rgba(61,44,63,.45)}
-  .map-route{color:var(--muted);font-weight:700;font-size:15.5px;margin-top:8px;line-height:1.55}
+    border:3px solid #fff;box-shadow:0 2px 6px rgba(61,44,63,.45);
+    transition:transform .28s ease,opacity .28s ease,box-shadow .28s ease}
+  /* marquee: the lit number grows and sits on top, the rest fade back */
+  .num-marker.marquee-active{transform:scale(1.5);
+    box-shadow:0 0 0 4px rgba(255,255,255,.9),0 0 0 8px var(--pink),0 6px 14px rgba(61,44,63,.5)}
+  .num-marker.marquee-dim{opacity:.45;transform:scale(.86)}
+  .map-route{color:var(--muted);font-weight:700;font-size:15.5px;margin-top:9px;line-height:1.55;
+    display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .route-step{display:inline-flex;align-items:center;gap:6px;min-height:38px;
+    border:2px solid var(--line);background:var(--card);color:var(--ink);
+    border-radius:999px;padding:3px 12px 3px 4px;font-weight:700;font-size:15px;
+    transition:transform .28s ease,opacity .28s ease,background .28s ease,border-color .28s ease}
+  .route-step .route-num{display:grid;place-items:center;width:25px;height:25px;flex:none;
+    border-radius:50%;color:#fff;font-weight:900;font-size:14.5px;line-height:1;
+    transition:transform .28s ease}
+  .route-step.marquee-dim{opacity:.48}
+  .route-step.marquee-active{transform:scale(1.14);opacity:1;background:var(--pink-soft);
+    border-color:var(--pink);box-shadow:0 4px 0 rgba(225,78,131,.25);position:relative;z-index:2}
+  .route-step.marquee-active .route-num{transform:scale(1.22)}
+  .route-arrow{color:var(--pink);font-weight:900;font-size:15px}
   .flight-art{display:block;width:100%;height:auto;border:2px solid var(--line);border-radius:18px;background:#dff3fb}
   .flight-art text{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif}
 
@@ -583,7 +601,10 @@ function showTab(name){
       document.querySelectorAll(".day.open").forEach(function(c){
         initDayMap(parseInt(c.id.replace("day-",""), 10));
       });
+      refreshMarquees();
     }, 60);
+  } else {
+    refreshMarquees(); /* leaving 每日行程 stops every marquee */
   }
 }
 tabs.forEach(function(t){
@@ -702,6 +723,11 @@ DAYS.forEach(function(d, i){
   var mapUrl = "https://www.openstreetmap.org/?mlat=" + cLat + "&mlon=" + cLon +
                "#map=11/" + cLat + "/" + cLon;
   var routeText = spots.map(function(sp, k){ return (k + 1) + " " + sp[0]; }).join(" ➜ ");
+  var routeHtml = spots.map(function(sp, k){
+    return '<button type="button" class="route-step" data-day="' + d.n + '" data-index="' + k + '"' +
+      ' aria-label="在地圖上亮起編號 ' + (k + 1) + ' ' + sp[0] + '">' +
+      '<span class="route-num" style="background:' + COLORS[i] + '">' + (k + 1) + '</span>' + sp[0] + '</button>';
+  }).join('<span class="route-arrow" aria-hidden="true">➜</span>');
   var mm;
   if(d.n === 1 || d.n === 9){
     /* first / last day: cute flight illustration instead of a real map */
@@ -713,7 +739,7 @@ DAYS.forEach(function(d, i){
     mm = '<div class="mm-head"><span class="mm-title">當天地圖</span>' +
         '<a class="map-link" href="' + mapUrl + '" target="_blank" rel="noopener">開地圖 ➜</a></div>' +
       '<div class="map-frame" id="map-' + d.n + '" role="img" aria-label="第 ' + d.n + ' 天地圖：' + routeText + '"></div>' +
-      '<div class="map-route">' + routeText + '</div>';
+      '<div class="map-route">' + routeHtml + '</div>';
   }
 
   var blocks = BLOCK_DEFS.map(function(def){
@@ -744,7 +770,8 @@ DAYS.forEach(function(d, i){
   head.addEventListener("click", function(){
     var open = card.classList.toggle("open");
     head.setAttribute("aria-expanded", open);
-    if(open) setTimeout(function(){ initDayMap(d.n); }, 60);
+    if(open) setTimeout(function(){ initDayMap(d.n); refreshMarquees(); }, 60);
+    else refreshMarquees(); /* closing the card stops its marquee */
   });
   dayList.appendChild(card);
 });
@@ -813,6 +840,7 @@ function declutterDayMap(n){
   });
   decor.addTo(map);
   dayDecor[n] = decor;
+  applyMarquee(n); /* setIcon rebuilt the marker DOM: restore lit / dim state */
 }
 function fitDayMap(n){
   var m = dayMaps[n], spots = SPOTS[n - 1];
@@ -821,10 +849,25 @@ function fitDayMap(n){
   if(!el || !el.offsetWidth) return;
   m.invalidateSize();
   if(spots.length === 1){
-    m.setView([spots[0][1], spots[0][2]], 14, {animate:false});
+    m.setView([spots[0][1], spots[0][2]], 15, {animate:false});
   } else {
     var bounds = L.latLngBounds(spots.map(function(sp){ return [sp[1], sp[2]]; }));
-    m.fitBounds(bounds, {padding:[34,34], maxZoom:15, animate:false});
+    /* tight fit: small padding, higher zoom allowed — then creep closer in
+       quarter steps only while every numbered spot stays well inside the
+       frame, so spread-out days (3, 7) keep all markers visible */
+    m.fitBounds(bounds, {padding:[20,20], maxZoom:16, animate:false});
+    var size = m.getSize(), MARGIN = 27;
+    for(var step = 0; step < 6; step++){
+      var z = m.getZoom();
+      if(z >= 16) break;
+      m.setZoom(Math.min(16, z + 0.25), {animate:false});
+      var fits = spots.every(function(sp){
+        var pt = m.latLngToContainerPoint([sp[1], sp[2]]);
+        return pt.x >= MARGIN && pt.x <= size.x - MARGIN &&
+               pt.y >= MARGIN && pt.y <= size.y - MARGIN;
+      });
+      if(!fits){ m.setZoom(z, {animate:false}); break; }
+    }
   }
   declutterDayMap(n);
 }
@@ -836,7 +879,7 @@ function initDayMap(n){
   var spots = SPOTS[n - 1];
   var map = L.map(el, {
     dragging:false, scrollWheelZoom:false, doubleClickZoom:false,
-    touchZoom:false, boxZoom:false, keyboard:false, zoomControl:false,
+    touchZoom:false, boxZoom:false, keyboard:false, zoomControl:false, zoomSnap:0.25,
     zoomAnimation:false, fadeAnimation:false, markerZoomAnimation:false
   });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -850,6 +893,7 @@ function initDayMap(n){
   });
   dayMaps[n] = map;
   fitDayMap(n);
+  refreshMarquees();
 }
 /* container width changes (rotate / resize) can re-overlap markers: re-spread */
 var mapResizeTimer = null;
@@ -859,12 +903,148 @@ window.addEventListener("resize", function(){
     Object.keys(dayMaps).forEach(function(n){ fitDayMap(parseInt(n, 10)); });
   }, 200);
 });
+/* ---- map number marquee ----
+   Numbers light up 1 -> 2 -> 3 ... about 0.8s each: the lit marker grows,
+   jumps to the top (highest z-index) and the rest fade, so overlapping
+   numbers are still readable when their turn comes; the same number in the
+   flowchart under the map lights up with it. After the last number there is
+   a 1s pause with everything back to normal, then it loops. Tapping a
+   flowchart number jumps straight to it. Only runs while that day's card is
+   open, 每日行程 is showing and the map is actually on screen; closing the
+   card, switching tabs or scrolling away stops it. Reduced motion: no
+   cycling at all (tapping a number just highlights it, statically). */
+var marqueeState = {}, marqueeVisible = {}, marqueeRatio = {}, marqueePinned = null;
+function marqueeReduced(){
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+function applyMarquee(n){
+  var st = marqueeState[n];
+  var current = st ? st.current : null;
+  (dayMarkers[n] || []).forEach(function(marker, k){
+    var active = current === k;
+    var dim = current !== null && !active;
+    marker.setZIndexOffset(active ? 10000 : 0);
+    marker.setOpacity(dim ? 0.45 : 1);
+    var el = marker.getElement();
+    var inner = el ? el.querySelector(".num-marker") : null;
+    if(inner){
+      inner.classList.toggle("marquee-active", active);
+      inner.classList.toggle("marquee-dim", dim);
+    }
+  });
+  document.querySelectorAll('#day-' + n + ' .route-step').forEach(function(stepEl){
+    var k = parseInt(stepEl.dataset.index, 10);
+    stepEl.classList.toggle("marquee-active", current === k);
+    stepEl.classList.toggle("marquee-dim", current !== null && current !== k);
+  });
+}
+function marqueeTick(n, idx){
+  var st = marqueeState[n];
+  if(!st || !st.running) return;
+  st.current = idx;
+  st.next = idx;
+  applyMarquee(n);
+  var count = SPOTS[n - 1].length;
+  st.timer = setTimeout(function(){
+    if(!st.running) return;
+    if(idx >= count - 1){
+      /* round finished: everything back to normal for 1s, then loop */
+      st.current = null;
+      st.next = 0;
+      applyMarquee(n);
+      st.timer = setTimeout(function(){
+        if(st.running) marqueeTick(n, 0);
+      }, 1000);
+    } else {
+      marqueeTick(n, idx + 1);
+    }
+  }, 800);
+}
+function startMarquee(n){
+  var st = marqueeState[n] || (marqueeState[n] = {current:null, next:0, timer:null, running:false});
+  if(st.running) return;
+  st.running = true;
+  marqueeTick(n, st.next || 0);
+}
+function stopMarquee(n){
+  var st = marqueeState[n];
+  if(!st) return;
+  clearTimeout(st.timer);
+  st.timer = null;
+  st.running = false;
+  if(st.current !== null) st.next = st.current; /* resume where it left off */
+  st.current = null;
+  applyMarquee(n);
+}
+function marqueeCanRun(n){
+  if(marqueeReduced() || document.hidden) return false;
+  if(!dayMaps[n] || !marqueeVisible[n]) return false;
+  var panel = document.getElementById("panel-days");
+  var card = document.getElementById("day-" + n);
+  return !!(panel && panel.classList.contains("active") &&
+            card && card.classList.contains("open"));
+}
+function refreshMarquees(){
+  /* at most one map runs at a time: the most visible eligible one
+     (or the day whose flowchart number was just tapped) */
+  var winner = null, best = -1;
+  for(var n = 2; n <= 8; n++){
+    if(!marqueeCanRun(n)) continue;
+    if(n === marqueePinned){ winner = n; best = 99; }
+    else if(best < 99 && (marqueeRatio[n] || 0) > best){
+      winner = n; best = marqueeRatio[n] || 0;
+    }
+  }
+  if(winner !== marqueePinned) marqueePinned = null;
+  for(var m = 2; m <= 8; m++){
+    if(m === winner) startMarquee(m);
+    else stopMarquee(m);
+  }
+}
+function jumpMarquee(n, idx){
+  initDayMap(n);
+  marqueePinned = n;
+  for(var m = 2; m <= 8; m++){ if(m !== n) stopMarquee(m); }
+  var st = marqueeState[n] || (marqueeState[n] = {current:null, next:0, timer:null, running:false});
+  clearTimeout(st.timer);
+  st.next = idx;
+  if(marqueeReduced()){
+    st.running = false;
+    st.current = idx; /* static highlight only, no flashing */
+    applyMarquee(n);
+    return;
+  }
+  st.running = true;
+  marqueeTick(n, idx); /* light this number now, then carry on in order */
+}
+document.querySelectorAll(".route-step").forEach(function(stepEl){
+  stepEl.addEventListener("click", function(){
+    jumpMarquee(parseInt(stepEl.dataset.day, 10), parseInt(stepEl.dataset.index, 10));
+  });
+});
+if("IntersectionObserver" in window){
+  var marqueeObserver = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      var n = parseInt(entry.target.id.replace("map-", ""), 10);
+      marqueeVisible[n] = entry.isIntersecting && entry.intersectionRatio >= 0.25;
+      marqueeRatio[n] = entry.isIntersecting ? entry.intersectionRatio : 0;
+    });
+    refreshMarquees();
+  }, {threshold:[0, 0.25, 0.6]});
+  document.querySelectorAll(".map-frame").forEach(function(el){
+    marqueeObserver.observe(el);
+  });
+} else {
+  for(var mn = 2; mn <= 8; mn++) marqueeVisible[mn] = true;
+}
+document.addEventListener("visibilitychange", refreshMarquees);
+
 function openDay(n, scroll){
   var card = document.getElementById("day-" + n);
   if(!card) return;
   card.classList.add("open");
   card.querySelector(".day-head").setAttribute("aria-expanded","true");
-  setTimeout(function(){ initDayMap(n); }, 60);
+  setTimeout(function(){ initDayMap(n); refreshMarquees(); }, 60);
   if(scroll) setTimeout(function(){ card.scrollIntoView({behavior:"smooth", block:"start"}); }, 60);
 }
 
@@ -872,7 +1052,8 @@ function openDay(n, scroll){
    Tapping a day in 行程順序 (or the 1-9 day nav): the box pops and turns into
    that day's vehicle, which flies out along a dotted arc; the page switches
    to 每日行程, the vehicle flies back in and lands on the day card as it
-   pops into place. About 0.9s total; taps are ignored mid-flight, and
+   pops into place. About 1.6s total (roughly 0.8s out, 0.8s back in) so
+   the dotted trail is easy to follow; taps are ignored mid-flight, and
    prefers-reduced-motion jumps straight there. Auto-jump (?day / trip date)
    never uses this. */
 var VEHICLES = ["✈️","🚆","🚌","🚆","🚇","🚃","🚌","🚗","✈️"]; /* day 8: car, no boat */
@@ -890,7 +1071,7 @@ function quadPoint(p0, p1, p2, t){
           y: u*u*p0.y + 2*u*t*p1.y + t*t*p2.y};
 }
 function arcFrames(from, ctrl, to, rotFrom, rotTo, scaleFrom, scaleTo){
-  return [0, .25, .5, .75, 1].map(function(t){
+  return [0, .125, .25, .375, .5, .625, .75, .875, 1].map(function(t){
     var p = quadPoint(from, ctrl, to, t);
     return {transform: vehicleTransform(p.x, p.y,
               rotFrom + (rotTo - rotFrom) * t,
@@ -943,7 +1124,7 @@ function makeTrail(from, ctrl, to, duration){
 }
 function fadeOutTrail(svg){
   if(!svg) return;
-  var anim = svg.animate([{opacity: 1}, {opacity: 0}], {duration: 220, fill: "forwards"});
+  var anim = svg.animate([{opacity: 1}, {opacity: 0}], {duration: 320, fill: "forwards"});
   anim.onfinish = function(){ svg.remove(); };
 }
 function burstSparks(x, y){
@@ -961,7 +1142,7 @@ function burstSparks(x, y){
       {transform: vehicleTransform(x, y, 0, .4), opacity: 0},
       {transform: vehicleTransform(x + Math.cos(ang) * dist * .6, y + Math.sin(ang) * dist * .6, (i - 2) * 24, 1.15), opacity: 1, offset: .45},
       {transform: vehicleTransform(x + Math.cos(ang) * dist, y + Math.sin(ang) * dist + 14, (i - 2) * 40, .8), opacity: 0}
-    ], {duration: 460, easing: "ease-out"});
+    ], {duration: 580, easing: "ease-out"});
     anim.onfinish = function(){ s.remove(); };
   });
 }
@@ -1003,22 +1184,22 @@ function flyToDay(n, sourceEl){
         {transform: "scale(1) rotate(0deg)", opacity: 1},
         {transform: "scale(1.12) rotate(-2deg)", opacity: 1, offset: .45},
         {transform: "scale(.9) rotate(1deg)", opacity: .3}
-      ], {duration: 300, easing: "ease-out", fill: "forwards"});
+      ], {duration: 340, easing: "ease-out", fill: "forwards"});
       vehicle.animate([
         {transform: vehicleTransform(start.x, start.y, 6, .3), opacity: 0},
         {transform: vehicleTransform(start.x, start.y - 14, -6, 1.18), opacity: 1, offset: .7},
         {transform: vehicleTransform(start.x, start.y - 10, -4, 1), opacity: 1}
-      ], {duration: 210, easing: "ease-out", fill: "forwards"});
-      await sleep(165);
+      ], {duration: 260, easing: "ease-out", fill: "forwards"});
+      await sleep(180);
 
       /* fly out along an arc to the top-right, leaving a dotted trail */
       var from = {x: start.x, y: start.y - 10};
       var exit = {x: window.innerWidth + 100, y: Math.max(64, start.y - 240)};
       var ctrl1 = {x: (from.x + exit.x) / 2, y: Math.min(from.y, exit.y) - 130};
-      var trail1 = makeTrail(from, ctrl1, exit, 330);
+      var trail1 = makeTrail(from, ctrl1, exit, 680);
       vehicle.animate(arcFrames(from, ctrl1, exit, -4, -18, 1, .92),
-        {duration: 340, easing: "cubic-bezier(.5,0,.8,.45)", fill: "forwards"});
-      await sleep(300);
+        {duration: 700, easing: "cubic-bezier(.45,.05,.4,1)", fill: "forwards"});
+      await sleep(650);
 
       /* switch to 每日行程 and land the scroll while the vehicle is away */
       fadeOutTrail(trail1);
@@ -1035,10 +1216,10 @@ function flyToDay(n, sourceEl){
       /* fly back in from the left and land on the day number */
       var entry = {x: -100, y: Math.max(70, target.y - 170)};
       var ctrl2 = {x: (entry.x + target.x) / 2, y: Math.min(entry.y, target.y) - 90};
-      var trail2 = makeTrail(entry, ctrl2, target, 320);
+      var trail2 = makeTrail(entry, ctrl2, target, 640);
       vehicle.animate(arcFrames(entry, ctrl2, target, -14, 4, .92, 1),
-        {duration: 330, easing: "cubic-bezier(.25,.7,.35,1)", fill: "forwards"});
-      await sleep(255);
+        {duration: 660, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards"});
+      await sleep(580);
 
       /* card flies in with a pop; vehicle shrinks into the day number */
       fadeOutTrail(trail2);
@@ -1046,16 +1227,16 @@ function flyToDay(n, sourceEl){
         {transform: "translateY(24px) scale(.955)", opacity: .35},
         {transform: "translateY(-4px) scale(1.012)", opacity: 1, offset: .7},
         {transform: "translateY(0) scale(1)", opacity: 1}
-      ], {duration: 300, easing: "ease-out"});
+      ], {duration: 400, easing: "ease-out"});
       card.querySelector(".day-num").animate([
         {transform: "scale(1) rotate(0deg)"},
         {transform: "scale(1.28) rotate(-9deg)", offset: .45},
         {transform: "scale(1) rotate(0deg)"}
-      ], {duration: 380, delay: 30, easing: "ease-out"});
+      ], {duration: 460, delay: 30, easing: "ease-out"});
       vehicle.animate([
         {transform: vehicleTransform(target.x, target.y, 4, 1), opacity: 1},
         {transform: vehicleTransform(target.x, target.y, 10, .3), opacity: 0}
-      ], {duration: 210, easing: "ease-in", fill: "forwards"});
+      ], {duration: 260, easing: "ease-in", fill: "forwards"});
       burstSparks(target.x, target.y);
       await sleep(230);
     } catch(e) {
