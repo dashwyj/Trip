@@ -195,9 +195,10 @@
   /* locked map: page scroll must pass through, no pan/zoom gestures */
   .map-frame.leaflet-container{touch-action:pan-y;font-family:inherit}
   .num-marker{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
-    color:#fff;font-weight:900;font-size:16px;line-height:1;pointer-events:none;
+    color:#fff;font-weight:900;font-size:16px;line-height:1;pointer-events:auto;cursor:pointer;
     border:3px solid #fff;box-shadow:0 2px 6px rgba(61,44,63,.45);
     transition:transform .28s ease,opacity .28s ease,box-shadow .28s ease}
+  .leaflet-marker-icon{touch-action:pan-y}
   /* marquee: the lit number grows and sits on top, the rest fade back */
   .num-marker.marquee-active{transform:scale(1.5);
     box-shadow:0 0 0 4px rgba(255,255,255,.9),0 0 0 8px var(--pink),0 6px 14px rgba(61,44,63,.5)}
@@ -290,7 +291,7 @@
   .fly-spark{position:fixed;left:0;top:0;z-index:201;pointer-events:none;opacity:0;
     font-size:22px;font-weight:900;line-height:1;will-change:transform,opacity}
   /* while a vehicle is flying, ignore taps that could interrupt it */
-  body.flying .tabbar,body.flying .stop,body.flying .day-nav button{pointer-events:none}
+  body.flying .tabbar,body.flying .stop,body.flying .day-nav button,body.flying .route-step{pointer-events:none}
 </style>
 </head>
 <body>
@@ -725,7 +726,7 @@ DAYS.forEach(function(d, i){
   var routeText = spots.map(function(sp, k){ return (k + 1) + " " + sp[0]; }).join(" ➜ ");
   var routeHtml = spots.map(function(sp, k){
     return '<button type="button" class="route-step" data-day="' + d.n + '" data-index="' + k + '"' +
-      ' aria-label="在地圖上亮起編號 ' + (k + 1) + ' ' + sp[0] + '">' +
+      ' aria-label="停在編號 ' + (k + 1) + ' ' + sp[0] + '">' +
       '<span class="route-num" style="background:' + COLORS[i] + '">' + (k + 1) + '</span>' + sp[0] + '</button>';
   }).join('<span class="route-arrow" aria-hidden="true">➜</span>');
   var mm;
@@ -770,8 +771,9 @@ DAYS.forEach(function(d, i){
   head.addEventListener("click", function(){
     var open = card.classList.toggle("open");
     head.setAttribute("aria-expanded", open);
+    resetMarquee(d.n); /* reopening runs a fresh 3 rounds; closing clears any pin */
     if(open) setTimeout(function(){ initDayMap(d.n); refreshMarquees(); }, 60);
-    else refreshMarquees(); /* closing the card stops its marquee */
+    else refreshMarquees();
   });
   dayList.appendChild(card);
 });
@@ -887,9 +889,11 @@ function initDayMap(n){
     attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
   dayMarkers[n] = spots.map(function(sp, k){
-    return L.marker([sp[1], sp[2]], {
-      icon:markerIcon(n, k, 0, 0), keyboard:false, interactive:false
+    var marker = L.marker([sp[1], sp[2]], {
+      icon:markerIcon(n, k, 0, 0), keyboard:false, interactive:true
     }).addTo(map);
+    marker.on("click", function(){ pinMarquee(n, k); });
+    return marker;
   });
   dayMaps[n] = map;
   fitDayMap(n);
@@ -904,16 +908,33 @@ window.addEventListener("resize", function(){
   }, 200);
 });
 /* ---- map number marquee ----
-   Numbers light up 1 -> 2 -> 3 ... about 0.8s each: the lit marker grows,
-   jumps to the top (highest z-index) and the rest fade, so overlapping
-   numbers are still readable when their turn comes; the same number in the
-   flowchart under the map lights up with it. After the last number there is
-   a 1s pause with everything back to normal, then it loops. Tapping a
-   flowchart number jumps straight to it. Only runs while that day's card is
-   open, 每日行程 is showing and the map is actually on screen; closing the
-   card, switching tabs or scrolling away stops it. Reduced motion: no
-   cycling at all (tapping a number just highlights it, statically). */
-var marqueeState = {}, marqueeVisible = {}, marqueeRatio = {}, marqueePinned = null;
+   Numbers light up 1 -> 2 -> 3 ..., 1.2s each: the lit marker grows, jumps
+   to the top (highest z-index) and the rest fade, so overlapping numbers
+   are still readable when their turn comes; the same number in the
+   flowchart under the map lights up with it. After the last number there
+   is a 2s pause with everything back to normal, then the next round; after
+   3 rounds it stops for good (everything normal) until the card is closed
+   and reopened, which starts a fresh 3 rounds. Tapping a flowchart number
+   or a map marker stops the marquee and stays pinned on that spot.
+   Scrolling away, switching tabs or hiding the page only pauses it (the
+   remaining rounds resume on return). Reduced motion: no cycling at all
+   (tapping a number just highlights it, statically). */
+var marqueeState = {}, marqueeVisible = {}, marqueeRatio = {};
+var MARQUEE_STEP_MS = 1200, MARQUEE_PAUSE_MS = 2000, MARQUEE_ROUNDS = 3;
+function marqueeSt(n){
+  return marqueeState[n] || (marqueeState[n] = {
+    current:null, next:0, timer:null, running:false,
+    round:1, done:false, pinned:false, resumePause:false
+  });
+}
+function resetMarquee(n){
+  var st = marqueeSt(n);
+  clearTimeout(st.timer);
+  st.timer = null; st.running = false;
+  st.current = null; st.next = 0; st.round = 1;
+  st.done = false; st.pinned = false; st.resumePause = false;
+  applyMarquee(n);
+}
 function marqueeReduced(){
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -938,40 +959,59 @@ function applyMarquee(n){
     stepEl.classList.toggle("marquee-dim", current !== null && current !== k);
   });
 }
+function marqueePause(n){
+  /* between rounds: everything back to normal for 2s */
+  var st = marqueeSt(n);
+  st.current = null;
+  st.next = 0;
+  st.resumePause = true;
+  applyMarquee(n);
+  st.timer = setTimeout(function(){
+    st.resumePause = false;
+    if(st.running) marqueeTick(n, 0);
+  }, MARQUEE_PAUSE_MS);
+}
 function marqueeTick(n, idx){
   var st = marqueeState[n];
   if(!st || !st.running) return;
+  st.resumePause = false;
   st.current = idx;
   st.next = idx;
   applyMarquee(n);
   var count = SPOTS[n - 1].length;
   st.timer = setTimeout(function(){
     if(!st.running) return;
-    if(idx >= count - 1){
-      /* round finished: everything back to normal for 1s, then loop */
+    if(idx < count - 1){
+      marqueeTick(n, idx + 1);
+    } else if(st.round >= MARQUEE_ROUNDS){
+      /* 3 rounds done: stop with everything back to normal */
       st.current = null;
       st.next = 0;
+      st.running = false;
+      st.done = true;
       applyMarquee(n);
-      st.timer = setTimeout(function(){
-        if(st.running) marqueeTick(n, 0);
-      }, 1000);
     } else {
-      marqueeTick(n, idx + 1);
+      st.round++;
+      marqueePause(n);
     }
-  }, 800);
+  }, MARQUEE_STEP_MS);
 }
 function startMarquee(n){
-  var st = marqueeState[n] || (marqueeState[n] = {current:null, next:0, timer:null, running:false});
-  if(st.running) return;
+  var st = marqueeSt(n);
+  if(st.running || st.done || st.pinned) return;
   st.running = true;
-  marqueeTick(n, st.next || 0);
+  if(st.resumePause) marqueePause(n); /* was paused between rounds */
+  else marqueeTick(n, st.next || 0);
 }
 function stopMarquee(n){
+  /* pause only: rounds left and position are kept for the return.
+     A pinned spot or a finished marquee keeps its final state. */
   var st = marqueeState[n];
   if(!st) return;
   clearTimeout(st.timer);
   st.timer = null;
   st.running = false;
+  if(st.pinned || st.done) return;
   if(st.current !== null) st.next = st.current; /* resume where it left off */
   st.current = null;
   applyMarquee(n);
@@ -985,41 +1025,48 @@ function marqueeCanRun(n){
             card && card.classList.contains("open"));
 }
 function refreshMarquees(){
+  /* a closed card resets, so reopening it runs a fresh 3 rounds */
+  for(var c = 2; c <= 8; c++){
+    var card = document.getElementById("day-" + c);
+    var cst = marqueeState[c];
+    if(card && !card.classList.contains("open") && cst &&
+       (cst.running || cst.current !== null || cst.pinned || cst.done || cst.round > 1)){
+      resetMarquee(c);
+    }
+  }
   /* at most one map runs at a time: the most visible eligible one
-     (or the day whose flowchart number was just tapped) */
+     (finished or pinned marquees are not eligible and stay as they are) */
   var winner = null, best = -1;
   for(var n = 2; n <= 8; n++){
-    if(!marqueeCanRun(n)) continue;
-    if(n === marqueePinned){ winner = n; best = 99; }
-    else if(best < 99 && (marqueeRatio[n] || 0) > best){
+    var st = marqueeSt(n);
+    if(st.done || st.pinned || !marqueeCanRun(n)) continue;
+    if((marqueeRatio[n] || 0) > best){
       winner = n; best = marqueeRatio[n] || 0;
     }
   }
-  if(winner !== marqueePinned) marqueePinned = null;
   for(var m = 2; m <= 8; m++){
     if(m === winner) startMarquee(m);
     else stopMarquee(m);
   }
 }
-function jumpMarquee(n, idx){
+function pinMarquee(n, idx){
+  /* tapping a number stops the marquee and stays on that spot */
   initDayMap(n);
-  marqueePinned = n;
   for(var m = 2; m <= 8; m++){ if(m !== n) stopMarquee(m); }
-  var st = marqueeState[n] || (marqueeState[n] = {current:null, next:0, timer:null, running:false});
+  var st = marqueeSt(n);
   clearTimeout(st.timer);
+  st.timer = null;
+  st.running = false;
+  st.pinned = true;
+  st.done = false;
+  st.resumePause = false;
+  st.current = idx;
   st.next = idx;
-  if(marqueeReduced()){
-    st.running = false;
-    st.current = idx; /* static highlight only, no flashing */
-    applyMarquee(n);
-    return;
-  }
-  st.running = true;
-  marqueeTick(n, idx); /* light this number now, then carry on in order */
+  applyMarquee(n);
 }
 document.querySelectorAll(".route-step").forEach(function(stepEl){
   stepEl.addEventListener("click", function(){
-    jumpMarquee(parseInt(stepEl.dataset.day, 10), parseInt(stepEl.dataset.index, 10));
+    pinMarquee(parseInt(stepEl.dataset.day, 10), parseInt(stepEl.dataset.index, 10));
   });
 });
 if("IntersectionObserver" in window){
@@ -1044,47 +1091,101 @@ function openDay(n, scroll){
   if(!card) return;
   card.classList.add("open");
   card.querySelector(".day-head").setAttribute("aria-expanded","true");
+  resetMarquee(n); /* arriving at the day runs a fresh 3 rounds */
   setTimeout(function(){ initDayMap(n); refreshMarquees(); }, 60);
   if(scroll) setTimeout(function(){ card.scrollIntoView({behavior:"smooth", block:"start"}); }, 60);
 }
 
 /* ---- fly-to-day transition ----
    Tapping a day in 行程順序 (or the 1-9 day nav): the box pops and turns into
-   that day's vehicle, which flies out along a dotted arc; the page switches
-   to 每日行程, the vehicle flies back in and lands on the day card as it
-   pops into place. About 1.6s total (roughly 0.8s out, 0.8s back in) so
-   the dotted trail is easy to follow; taps are ignored mid-flight, and
-   prefers-reduced-motion jumps straight there. Auto-jump (?day / trip date)
-   never uses this. */
+   that day's vehicle, which first loops a small circle on the current page,
+   then flies out along a dotted trail; the page switches to 每日行程, the
+   vehicle flies back in from the other side and lands on the day card as
+   it pops into place. About 2s total. The route is never quite the same:
+   loop direction alternates every tap (and shifts with the day), while
+   loop size, entry offset, exit rise and arc shape cycle through presets
+   with a little random jitter, so each day and each tap flies differently.
+   Taps are ignored mid-flight; prefers-reduced-motion jumps straight
+   there. Auto-jump (?day / trip date) never uses this. */
 var VEHICLES = ["✈️","🚆","🚌","🚆","🚇","🚃","🚌","🚗","✈️"]; /* day 8: car, no boat */
-var VEHICLE_FLIP = {2:true, 4:true, 6:true, 8:true}; /* side-view emoji face left; flip to travel right */
-var flying = false, trailSeq = 0;
+var flying = false, trailSeq = 0, flyCount = 0;
 
 function sleep(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
 function nextFrame(){ return new Promise(function(res){ requestAnimationFrame(res); }); }
 function vehicleTransform(x, y, rot, scale){
   return "translate(" + x + "px," + y + "px) translate(-50%,-50%) rotate(" + rot + "deg) scale(" + scale + ")";
 }
-function quadPoint(p0, p1, p2, t){
-  var u = 1 - t;
-  return {x: u*u*p0.x + 2*u*t*p1.x + t*t*p2.x,
-          y: u*u*p0.y + 2*u*t*p1.y + t*t*p2.y};
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+function normDeg(d){
+  while(d > 180) d -= 360;
+  while(d <= -180) d += 360;
+  return d;
 }
-function arcFrames(from, ctrl, to, rotFrom, rotTo, scaleFrom, scaleTo){
-  return [0, .125, .25, .375, .5, .625, .75, .875, 1].map(function(t){
-    var p = quadPoint(from, ctrl, to, t);
-    return {transform: vehicleTransform(p.x, p.y,
-              rotFrom + (rotTo - rotFrom) * t,
-              scaleFrom + (scaleTo - scaleFrom) * t),
-            opacity: 1, offset: t};
-  });
+function headingDeg(a, b){ return Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; }
+/* A flight path is a dense list of {x, y, rot} points (rot kept continuous,
+   so a full loop turns through 360deg instead of snapping back). Frames are
+   sampled by arc length, so the dotted trail reveal (same easing) stays
+   right behind the vehicle. */
+function pathFrames(pts, scaleFrom, scaleTo, bump){
+  var lens = [0], total = 0, i;
+  for(i = 1; i < pts.length; i++){
+    total += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+    lens.push(total);
+  }
+  var frames = [], STEPS = 28, seg = 1;
+  for(i = 0; i <= STEPS; i++){
+    var t = i / STEPS, want = total * t;
+    while(seg < pts.length - 1 && lens[seg] < want) seg++;
+    var segLen = (lens[seg] - lens[seg-1]) || 1;
+    var f = clamp((want - lens[seg-1]) / segLen, 0, 1);
+    var a = pts[seg-1], b = pts[seg];
+    frames.push({
+      transform: vehicleTransform(
+        a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f,
+        a.rot + (b.rot - a.rot) * f,
+        scaleFrom + (scaleTo - scaleFrom) * t + Math.sin(t * Math.PI) * (bump || 0)),
+      opacity: 1, offset: t
+    });
+  }
+  return frames;
 }
-/* dotted trail revealed behind the vehicle via a mask that draws itself */
-function makeTrail(from, ctrl, to, duration){
+function pathD(pts){
+  return pts.map(function(p, i){
+    return (i ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1);
+  }).join(" ");
+}
+function quadPts(p0, p1, p2, segs, rotFn){
+  var pts = [];
+  for(var i = 0; i <= segs; i++){
+    var t = i / segs, u = 1 - t;
+    var p = {x: u*u*p0.x + 2*u*t*p1.x + t*t*p2.x,
+             y: u*u*p0.y + 2*u*t*p1.y + t*t*p2.y};
+    var d = {x: 2*u*(p1.x - p0.x) + 2*t*(p2.x - p1.x),
+             y: 2*u*(p1.y - p0.y) + 2*t*(p2.y - p1.y)};
+    p.rot = rotFn(t, Math.atan2(d.y, d.x) * 180 / Math.PI);
+    pts.push(p);
+  }
+  return pts;
+}
+function cubicPts(p0, p1, p2, p3, segs, rotFn){
+  var pts = [];
+  for(var i = 0; i <= segs; i++){
+    var t = i / segs, u = 1 - t;
+    var p = {x: u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x,
+             y: u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y};
+    var d = {x: 3*u*u*(p1.x - p0.x) + 6*u*t*(p2.x - p1.x) + 3*t*t*(p3.x - p2.x),
+             y: 3*u*u*(p1.y - p0.y) + 6*u*t*(p2.y - p1.y) + 3*t*t*(p3.y - p2.y)};
+    p.rot = rotFn(t, Math.atan2(d.y, d.x) * 180 / Math.PI);
+    pts.push(p);
+  }
+  return pts;
+}
+/* dotted trail revealed behind the vehicle via a mask that draws itself;
+   the mask uses the vehicle's easing so the dots end right at the vehicle */
+function makeTrail(d, duration, easing){
   var NS = "http://www.w3.org/2000/svg";
   var W = window.innerWidth, H = window.innerHeight;
   var id = "fly-trail-mask-" + (++trailSeq);
-  var d = "M" + from.x + " " + from.y + " Q" + ctrl.x + " " + ctrl.y + " " + to.x + " " + to.y;
   var svg = document.createElementNS(NS, "svg");
   svg.setAttribute("class", "fly-trail");
   svg.setAttribute("viewBox", "0 0 " + W + " " + H);
@@ -1119,7 +1220,7 @@ function makeTrail(from, ctrl, to, duration){
   maskPath.style.strokeDashoffset = len;
   maskPath.animate(
     [{strokeDashoffset: String(len)}, {strokeDashoffset: "0"}],
-    {duration: duration, easing: "linear", fill: "forwards"});
+    {duration: duration, easing: easing || "linear", fill: "forwards"});
   return svg;
 }
 function fadeOutTrail(svg){
@@ -1169,12 +1270,22 @@ function flyToDay(n, sourceEl){
     try {
       var rect = sourceEl.getBoundingClientRect();
       var start = {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
+      var W = window.innerWidth, H = window.innerHeight;
+      /* route variant: direction alternates per tap and shifts per day,
+         sizes and arcs cycle through presets with a little jitter */
+      var variant = (++flyCount) + n;
+      var dir = variant % 2 ? 1 : -1; /* 1 = clockwise loop, exits left */
+      var exitSide = dir > 0 ? -1 : 1;
+      var isPlane = n === 1 || n === 9;
+      var jitter = function(amt){ return (Math.random() * 2 - 1) * amt; };
       vehicle = document.createElement("div");
       vehicle.className = "fly-vehicle";
       vehicle.setAttribute("aria-hidden", "true");
       var inner = document.createElement("span");
       inner.textContent = VEHICLES[n - 1];
-      if(VEHICLE_FLIP[n]) inner.style.transform = "scaleX(-1)";
+      /* plane emoji faces right, ground vehicles face left: mirror whichever
+         way this flight travels so the vehicle always faces forward */
+      if((exitSide > 0) !== isPlane) inner.style.transform = "scaleX(-1)";
       vehicle.appendChild(inner);
       vehicle.style.transform = vehicleTransform(start.x, start.y, 0, .3);
       document.body.appendChild(vehicle);
@@ -1186,20 +1297,49 @@ function flyToDay(n, sourceEl){
         {transform: "scale(.9) rotate(1deg)", opacity: .3}
       ], {duration: 340, easing: "ease-out", fill: "forwards"});
       vehicle.animate([
-        {transform: vehicleTransform(start.x, start.y, 6, .3), opacity: 0},
-        {transform: vehicleTransform(start.x, start.y - 14, -6, 1.18), opacity: 1, offset: .7},
-        {transform: vehicleTransform(start.x, start.y - 10, -4, 1), opacity: 1}
+        {transform: vehicleTransform(start.x, start.y, 6 * exitSide, .3), opacity: 0},
+        {transform: vehicleTransform(start.x, start.y - 16, -6 * exitSide, 1.18), opacity: 1, offset: .7},
+        {transform: vehicleTransform(start.x, start.y, 0, 1), opacity: 1}
       ], {duration: 260, easing: "ease-out", fill: "forwards"});
-      await sleep(180);
+      await sleep(190);
 
-      /* fly out along an arc to the top-right, leaving a dotted trail */
-      var from = {x: start.x, y: start.y - 10};
-      var exit = {x: window.innerWidth + 100, y: Math.max(64, start.y - 240)};
-      var ctrl1 = {x: (from.x + exit.x) / 2, y: Math.min(from.y, exit.y) - 130};
-      var trail1 = makeTrail(from, ctrl1, exit, 680);
-      vehicle.animate(arcFrames(from, ctrl1, exit, -4, -18, 1, .92),
-        {duration: 700, easing: "cubic-bezier(.45,.05,.4,1)", fill: "forwards"});
-      await sleep(650);
+      /* loop a small circle on this page, then fly out the side the loop
+         is already heading toward, dotted trail following the whole way */
+      var facing = exitSide > 0 ? 0 : 180;
+      var tilt = function(heading, lim){ return clamp(normDeg(heading - facing), -lim, lim); };
+      var R = clamp([62, 82, 70, 94][variant % 4] + (isPlane ? 16 : 0) + jitter(7),
+                    42, Math.min(112, W / 2 - 34));
+      var cx = clamp(start.x + dir * [-18, 26, 0, 40][variant % 4] + jitter(10),
+                     R + 22, W - R - 22);
+      var cy = start.y - R;
+      if(cy - R < 72) cy = 72 + R;        /* tapped near the top: loop below */
+      if(cy + R > H - 28) cy = H - 28 - R;
+      var base = {x: cx, y: cy + R};      /* bottom of the loop */
+      var pts = [];
+      if(Math.hypot(base.x - start.x, base.y - start.y) > 8){
+        var actrl = {x: (start.x + base.x) / 2 + dir * 18,
+                     y: Math.min(start.y, base.y) - 24};
+        pts = pts.concat(quadPts(start, actrl, base, 12,
+          function(t, h){ return tilt(h, 24) * (1 - t); }));
+      }
+      for(var li = pts.length ? 1 : 0; li <= 44; li++){
+        var lp = li / 44, ang = Math.PI / 2 + dir * lp * Math.PI * 2;
+        pts.push({x: cx + Math.cos(ang) * R, y: cy + Math.sin(ang) * R,
+                  rot: dir * 360 * lp});
+      }
+      var exit = {x: exitSide < 0 ? -110 : W + 110,
+                  y: clamp(base.y - [170, 250, 140, 300][variant % 4] + jitter(24),
+                           64, H - 90)};
+      var ectrl1 = {x: base.x + exitSide * (150 + (variant % 3) * 36), y: base.y - 26};
+      var ectrl2 = {x: exit.x - exitSide * 190,
+                    y: exit.y + [-70, 34, -120, 12][variant % 4]};
+      pts = pts.concat(cubicPts(base, ectrl1, ectrl2, exit, 24,
+        function(t, h){ return dir * 360 + tilt(h, 30); }).slice(1));
+      var easeLoop = "cubic-bezier(.42,.05,.38,1)";
+      var trail1 = makeTrail(pathD(pts), 1050, easeLoop);
+      vehicle.animate(pathFrames(pts, 1, .92, .05),
+        {duration: 1050, easing: easeLoop, fill: "forwards"});
+      await sleep(1010);
 
       /* switch to 每日行程 and land the scroll while the vehicle is away */
       fadeOutTrail(trail1);
@@ -1213,13 +1353,23 @@ function flyToDay(n, sourceEl){
       var numRect = card.querySelector(".day-num").getBoundingClientRect();
       var target = {x: numRect.left + numRect.width / 2, y: numRect.top + numRect.height / 2};
 
-      /* fly back in from the left and land on the day number */
-      var entry = {x: -100, y: Math.max(70, target.y - 170)};
-      var ctrl2 = {x: (entry.x + target.x) / 2, y: Math.min(entry.y, target.y) - 90};
-      var trail2 = makeTrail(entry, ctrl2, target, 640);
-      vehicle.animate(arcFrames(entry, ctrl2, target, -14, 4, .92, 1),
-        {duration: 660, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards"});
-      await sleep(580);
+      /* fly back in from the opposite side (arc height varies too) and
+         land on the day number */
+      var entrySide = -exitSide;
+      var entry = {x: entrySide < 0 ? -110 : W + 110,
+                   y: clamp(target.y - [170, 90, 230, 130][variant % 4] + jitter(20),
+                            64, H - 90)};
+      var ctrl2 = {x: (entry.x + target.x) / 2 + dir * [-30, 44, 0, -56][variant % 4],
+                   y: Math.max(42, Math.min(entry.y, target.y) -
+                               [90, 40, 150, 65][variant % 4])};
+      var entryPts = quadPts(entry, ctrl2, target, 26,
+        function(t, h){ return tilt(h, 34); });
+      var entryEndRot = entryPts[entryPts.length - 1].rot;
+      var easeEntry = "cubic-bezier(.3,.6,.3,1)";
+      var trail2 = makeTrail(pathD(entryPts), 600, easeEntry);
+      vehicle.animate(pathFrames(entryPts, .92, 1, .04),
+        {duration: 600, easing: easeEntry, fill: "forwards"});
+      await sleep(545);
 
       /* card flies in with a pop; vehicle shrinks into the day number */
       fadeOutTrail(trail2);
@@ -1234,8 +1384,8 @@ function flyToDay(n, sourceEl){
         {transform: "scale(1) rotate(0deg)"}
       ], {duration: 460, delay: 30, easing: "ease-out"});
       vehicle.animate([
-        {transform: vehicleTransform(target.x, target.y, 4, 1), opacity: 1},
-        {transform: vehicleTransform(target.x, target.y, 10, .3), opacity: 0}
+        {transform: vehicleTransform(target.x, target.y, entryEndRot, 1), opacity: 1},
+        {transform: vehicleTransform(target.x, target.y, entryEndRot + 8 * exitSide, .3), opacity: 0}
       ], {duration: 260, easing: "ease-in", fill: "forwards"});
       burstSparks(target.x, target.y);
       await sleep(230);
