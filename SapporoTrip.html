@@ -99,16 +99,47 @@
     .tab{font-size:15.5px;white-space:nowrap;padding:6px 0;min-height:50px}
   }
 
-  /* route schematic */
-  .route{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-  .stop{border:3px solid var(--line);background:var(--card);border-radius:18px;padding:9px 13px;text-align:left;
-    box-shadow:0 4px 0 rgba(61,44,63,.10);min-height:52px;transition:transform .15s}
-  .stop:hover{transform:rotate(-1deg) scale(1.04)}
+  /* lodging strip: four stay boxes, no heading */
+  .stay-strip{display:grid;grid-template-columns:1fr 1fr;gap:12px 30px;margin:2px 0 4px}
+  .stay-card{position:relative;border:3px solid var(--line);background:var(--card);border-radius:20px;
+    padding:13px 10px 11px;text-align:center;box-shadow:0 4px 0 rgba(61,44,63,.10)}
+  .stay-card .nights{display:inline-block;color:#fff;font-weight:900;font-size:15px;line-height:1.35;
+    padding:2px 14px;border-radius:999px;margin-bottom:5px}
+  .stay-card b{display:block;font-size:21px;line-height:1.3}
+  .stay-card small{display:block;color:var(--muted);font-weight:700;font-size:14.5px;line-height:1.45}
+  .stay-card::after{content:"➜";position:absolute;right:-26px;top:50%;transform:translateY(-50%);
+    color:var(--pink);font-weight:900;font-size:19px}
+  .stay-card:nth-child(even)::after,.stay-card:last-child::after{display:none}
+  @media(min-width:640px){
+    .stay-strip{grid-template-columns:repeat(4,1fr)}
+    .stay-card:nth-child(even)::after{display:block}
+    .stay-card:last-child::after{display:none}
+  }
+
+  /* route schematic: equal-width grid, arrows only between same-row boxes */
+  .route{display:grid;grid-template-columns:1fr 1fr;gap:12px 30px}
+  .stop{position:relative;width:100%;height:100%;border:3px solid var(--line);background:var(--card);
+    border-radius:18px;padding:10px 12px;text-align:left;color:var(--ink);
+    box-shadow:0 4px 0 rgba(61,44,63,.10);min-height:66px;transition:transform .15s}
+  .stop:hover{transform:rotate(-1deg)}
+  .stop::after{content:"➜";position:absolute;right:-26px;top:50%;transform:translateY(-50%);
+    color:var(--pink);font-weight:900;font-size:19px;pointer-events:none}
+  .stop:nth-child(even)::after,.stop:last-child::after{display:none}
   .stop .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;
     font-weight:900;font-size:15px;margin-right:7px;vertical-align:-6px}
-  .stop b{font-size:17.5px}
-  .stop small{display:block;color:var(--muted);font-weight:700;font-size:14px;margin-left:34px;line-height:1.4}
-  .arrow{color:var(--pink);font-weight:900;font-size:20px}
+  .stop b{font-size:17.5px;white-space:nowrap}
+  .stop small{display:block;color:var(--muted);font-weight:700;font-size:14px;margin-left:34px;line-height:1.45;white-space:nowrap}
+  @media(min-width:640px){
+    .route{grid-template-columns:repeat(3,1fr)}
+    .stop:nth-child(even)::after{display:block}
+    .stop:nth-child(3n)::after,.stop:last-child::after{display:none}
+  }
+  @media(max-width:560px){
+    .stop{padding:9px 10px}
+    .stop b{font-size:16.5px}
+    .stop small{font-size:13.5px;margin-left:33px}
+    .stay-card b{font-size:20px}
+  }
 
   .reminders{display:grid;gap:14px}
   @media(min-width:640px){.reminders{grid-template-columns:1fr 1fr}}
@@ -262,6 +293,13 @@
 
   <!-- ================= 總覽 ================= -->
   <section class="panel active" id="panel-overview" role="tabpanel">
+    <div class="stay-strip" aria-label="住宿順序：札幌 2 晚、旭川 1 晚、札幌 3 晚、洞爺湖 2 晚">
+      <div class="stay-card"><span class="nights" style="background:var(--pink-deep)">2 晚</span><b>札幌</b><small>7/13・7/14</small></div>
+      <div class="stay-card"><span class="nights" style="background:#8a68d8">1 晚</span><b>旭川</b><small>7/15</small></div>
+      <div class="stay-card"><span class="nights" style="background:var(--pink-deep)">3 晚</span><b>札幌</b><small>7/16・17・18</small></div>
+      <div class="stay-card"><span class="nights" style="background:#2f8fb8">2 晚</span><b>洞爺湖</b><small>7/19・7/20</small></div>
+    </div>
+
     <h2>行程順序（點一下看那天）</h2>
     <div class="route" id="route"></div>
 
@@ -546,12 +584,7 @@ tabs.forEach(function(t){
 
 /* ---- route schematic ---- */
 var routeEl = document.getElementById("route");
-ROUTE.forEach(function(r, i){
-  if(i > 0){
-    var a = document.createElement("span");
-    a.className = "arrow"; a.textContent = "➜"; a.setAttribute("aria-hidden","true");
-    routeEl.appendChild(a);
-  }
+ROUTE.forEach(function(r){
   var b = document.createElement("button");
   b.type = "button"; b.className = "stop";
   b.innerHTML = '<span class="n" style="background:' + COLORS[r[0]-1] + '">' + r[0] + '</span><b>' + r[1] + '</b><small>' + r[2] + '</small>';
@@ -579,7 +612,7 @@ function flightSvg(n){
   var tw = go ? [112,192] : [528,192];
   var hk = go ? [522,96] : [118,96];
   var code = go ? "CI130" : "CI131";
-  var arc = go ? "M152 158 Q320 22 486 82" : "M154 82 Q320 22 488 158";
+  var arc = go ? "M142 140 Q320 20 486 80" : "M154 80 Q320 20 498 140";
   var planeRot = go ? -14 : 16;
   var sunX = go ? 66 : 574;
   function label(x, y, text, w){
@@ -609,19 +642,28 @@ function flightSvg(n){
     '<text x="' + (go ? 566 : 52) + '" y="252" font-size="24" fill="#ff7aa8">♥</text>' +
     '<text x="' + (go ? 52 : 566) + '" y="150" font-size="22" fill="#e8a20c">★</text>' +
     '<path d="' + arc + '" fill="none" stroke="#e14e83" stroke-width="6" stroke-linecap="round" stroke-dasharray="0.1 15" opacity=".85"/>' +
-    /* Taiwan island */
+    /* Taiwan island: long sweet-potato shape — wide rounded north,
+       straighter east coast, gently bulging west coast, pointed south tip */
     '<g transform="translate(' + tw[0] + ',' + tw[1] + ')">' +
-      '<path d="M-16 -54 C10 -60 28 -36 21 -6 C16 20 3 46 -11 60 C-24 45 -29 15 -29 -13 C-29 -35 -25 -50 -16 -54Z" ' +
+      '<path d="M-16 -56 C-2 -63 14 -60 24 -47 C27 -37 22 -24 18 -10 C15 4 11 20 7 36 ' +
+        'C4 48 1 58 -3 64 C-8 54 -14 42 -19 28 C-25 12 -27 -4 -25 -22 ' +
+        'C-24 -38 -21 -50 -16 -56Z" ' +
         'fill="#7ed6a5" stroke="#2f9e6e" stroke-width="4" stroke-linejoin="round"/>' +
-      '<circle cx="-6" cy="-24" r="5" fill="#ff7aa8"/><circle cx="4" cy="6" r="5" fill="#ffc93c"/>' +
-      '<circle cx="-9" cy="32" r="4.5" fill="#ff7aa8"/></g>' +
-    /* Hokkaido island */
+      /* central mountain ridge */
+      '<path d="M3 -44 C7 -24 6 -2 2 18 C0 28 -1 36 -2 44" fill="none" ' +
+        'stroke="#2f9e6e" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 8" opacity=".65"/>' +
+      '<circle cx="-13" cy="-8" r="5" fill="#ffc93c"/>' +
+      '<circle cx="-12" cy="34" r="4.5" fill="#ff7aa8"/></g>' +
+    /* Hokkaido island: SW Oshima peninsula, east point, rounded north */
     '<g transform="translate(' + hk[0] + ',' + hk[1] + ')">' +
-      '<path d="M-56 -4 L-24 -40 L30 -46 L58 -13 L36 27 L-5 44 L-40 23Z" ' +
+      '<path d="M-50 44 L-36 14 C-44 2 -44 -10 -34 -18 L-14 -38 C4 -46 28 -44 44 -32 ' +
+        'L62 -14 C50 -2 40 8 34 20 C20 34 -2 40 -20 34 C-30 31 -37 27 -40 20 ' +
+        'C-43 28 -46 37 -50 44Z" ' +
         'fill="#cdeffd" stroke="#4fb3d9" stroke-width="4" stroke-linejoin="round"/>' +
-      '<circle cx="-18" cy="-12" r="5" fill="#ff7aa8"/><circle cx="16" cy="-18" r="5" fill="#ffffff"/>' +
-      '<circle cx="6" cy="14" r="5" fill="#ffc93c"/><circle cx="-28" cy="12" r="4.5" fill="#ffffff"/></g>' +
-    pin(tw[0] + 4, tw[1] - 44) + pin(hk[0] - 6, hk[1] + 18) +
+      '<circle cx="14" cy="-20" r="5" fill="#ffffff"/>' +
+      '<circle cx="8" cy="14" r="5" fill="#ffc93c"/><circle cx="-30" cy="-6" r="4.5" fill="#ffffff"/></g>' +
+    /* pins: Taoyuan on Taiwan's NW coast, New Chitose in SW Hokkaido */
+    pin(tw[0] - 14, tw[1] - 64) + pin(hk[0] - 24, hk[1] + 2) +
     /* cute plane on the arc */
     '<g transform="translate(320,52) rotate(' + planeRot + ')">' +
       '<polygon points="-30,0 -50,-21 -37,-2 -50,15" fill="#ff7aa8" stroke="#e14e83" stroke-width="3" stroke-linejoin="round"/>' +
