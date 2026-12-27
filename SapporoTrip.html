@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   :root{
     --bg:#fff7e8; --bg2:#ffeef5; --card:#ffffff; --ink:#3d2c3f; --muted:#7a687c;
@@ -175,8 +176,15 @@
   .minimap .mm-title{font-weight:900;font-size:16.5px}
   .map-link{flex:none;font-weight:900;font-size:15.5px;text-decoration:none;color:var(--pink-deep);
     background:var(--pink-soft);border-radius:999px;padding:5px 15px}
-  .map-frame{display:block;width:100%;height:200px;border:2px solid var(--line);border-radius:18px;
-    background:var(--blue-soft)}
+  .map-frame{display:block;width:100%;height:220px;border:2px solid var(--line);border-radius:18px;
+    background:var(--blue-soft);z-index:0}
+  /* locked map: page scroll must pass through, no pan/zoom gestures */
+  .map-frame.leaflet-container{touch-action:pan-y;font-family:inherit}
+  .num-marker{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+    color:#fff;font-weight:900;font-size:16px;line-height:1;
+    border:3px solid #fff;box-shadow:0 2px 6px rgba(61,44,63,.45)}
+  .leaflet-popup-content{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    font-weight:900;font-size:16px;margin:10px 14px}
   .map-route{color:var(--muted);font-weight:700;font-size:15.5px;margin-top:8px;line-height:1.55}
 
   /* five blocks per day */
@@ -356,6 +364,7 @@
 
 <button class="to-top" id="to-top" type="button" aria-label="回到置頂">↑ 回到置頂</button>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var COLORS = ["#e14e83","#4fb3d9","#4fc38a","#9b7ede","#e8a20c","#ff7aa8","#3aa17e","#4fb3d9","#e14e83"];
 var SOFT = ["var(--pink-soft)","var(--blue-soft)","var(--green-soft)","var(--purple-soft)","var(--yellow-soft)","var(--pink-soft)","var(--green-soft)","var(--blue-soft)","var(--pink-soft)"];
@@ -489,17 +498,17 @@ var DAYS = [
    elder:"10 人移動慢，寧可早到機場休息，也不要趕車。"}
 ];
 
-/* 每日地圖中心：札幌／小樽／富良野美瑛／旭川／札幌／札幌／支笏湖登別／洞爺湖／新千歲機場 */
-var GEO = [
-  [43.06,141.35,0.06,0.10,12],
-  [43.19,141.00,0.06,0.10,12],
-  [43.46,142.42,0.28,0.45,9],
-  [43.77,142.36,0.10,0.16,11],
-  [43.06,141.35,0.06,0.10,12],
-  [43.06,141.35,0.06,0.10,12],
-  [42.63,141.24,0.22,0.38,9],
-  [42.60,140.82,0.09,0.15,11],
-  [42.78,141.69,0.12,0.20,10]
+/* 每日景點座標（出遊順序）：[名稱, lat, lon]，地圖上只標阿拉伯數字圓圈 */
+var SPOTS = [
+  [["大通公園・電視塔",43.061,141.356]],
+  [["小樽運河",43.199,141.001],["堺町通",43.191,141.007],["音樂盒堂",43.190,141.007],["小樽水族館",43.236,141.021]],
+  [["富田農場",43.418,142.427],["精靈露台",43.336,142.360],["四季彩之丘",43.558,142.465],["青池",43.493,142.614],["白鬚瀑布",43.472,142.639],["旭川",43.763,142.358]],
+  [["旭山動物園",43.768,142.480],["男山酒造",43.789,142.385],["札幌",43.068,141.351],["狸小路",43.055,141.353],["圓山神宮",43.054,141.307]],
+  [["場外市場",43.087,141.320]],
+  [["啤酒博物館",43.072,141.369],["AOAO 水族館",43.061,141.356],["藻岩山",43.022,141.322]],
+  [["支笏湖",42.771,141.374],["登別地獄谷",42.497,141.147],["伊達時代村",42.497,141.118],["洞爺湖",42.564,140.827]],
+  [["洞爺湖遊船",42.564,140.827],["有珠山",42.543,140.838]],
+  [["洞爺湖",42.564,140.827],["新千歲機場",42.775,141.692]]
 ];
 
 var ROUTE = [
@@ -563,6 +572,13 @@ function showTab(name){
   document.querySelectorAll(".panel").forEach(function(p){
     p.classList.toggle("active", p.id === "panel-" + name);
   });
+  if(name === "days"){
+    setTimeout(function(){
+      document.querySelectorAll(".day.open").forEach(function(c){
+        initDayMap(parseInt(c.id.replace("day-",""), 10));
+      });
+    }, 60);
+  }
 }
 tabs.forEach(function(t){
   t.addEventListener("click", function(){
@@ -607,16 +623,17 @@ DAYS.forEach(function(d, i){
   card.className = "day" + (i === 0 ? " open" : "");
   card.id = "day-" + d.n;
 
-  var g = GEO[i];
-  var bbox = [(g[1]-g[3]).toFixed(4),(g[0]-g[2]).toFixed(4),(g[1]+g[3]).toFixed(4),(g[0]+g[2]).toFixed(4)].join("%2C");
-  var embed = "https://www.openstreetmap.org/export/embed.html?bbox=" + bbox +
-              "&layer=mapnik&marker=" + g[0] + "%2C" + g[1];
-  var mapUrl = "https://www.openstreetmap.org/?mlat=" + g[0] + "&mlon=" + g[1] +
-               "#map=" + g[4] + "/" + g[0] + "/" + g[1];
+  var spots = SPOTS[i];
+  var cLat = 0, cLon = 0;
+  spots.forEach(function(sp){ cLat += sp[1]; cLon += sp[2]; });
+  cLat = (cLat / spots.length).toFixed(4); cLon = (cLon / spots.length).toFixed(4);
+  var mapUrl = "https://www.openstreetmap.org/?mlat=" + cLat + "&mlon=" + cLon +
+               "#map=11/" + cLat + "/" + cLon;
+  var routeText = spots.map(function(sp, k){ return (k + 1) + " " + sp[0]; }).join(" ➜ ");
   var mm = '<div class="mm-head"><span class="mm-title">♥ 當天地圖</span>' +
       '<a class="map-link" href="' + mapUrl + '" target="_blank" rel="noopener">開地圖 ➜</a></div>' +
-    '<iframe class="map-frame" title="第 ' + d.n + ' 天地圖" loading="lazy" src="' + embed + '"></iframe>' +
-    '<div class="map-route">' + d.map.join(" ➜ ") + '</div>';
+    '<div class="map-frame" id="map-' + d.n + '" role="img" aria-label="第 ' + d.n + ' 天地圖：' + routeText + '"></div>' +
+    '<div class="map-route">' + routeText + '</div>';
 
   var blocks = BLOCK_DEFS.map(function(def){
     var items = (d.blocks[def[0]] || []).map(function(it){
@@ -646,14 +663,55 @@ DAYS.forEach(function(d, i){
   head.addEventListener("click", function(){
     var open = card.classList.toggle("open");
     head.setAttribute("aria-expanded", open);
+    if(open) setTimeout(function(){ initDayMap(d.n); }, 60);
   });
   dayList.appendChild(card);
 });
+/* ---- locked Leaflet maps: numbered markers only, no pan / zoom ---- */
+var dayMaps = {};
+function fitDayMap(n){
+  var m = dayMaps[n], spots = SPOTS[n - 1];
+  if(!m || !spots) return;
+  m.invalidateSize();
+  if(spots.length === 1){
+    m.setView([spots[0][1], spots[0][2]], 14);
+  } else {
+    var bounds = L.latLngBounds(spots.map(function(sp){ return [sp[1], sp[2]]; }));
+    m.fitBounds(bounds, {padding:[26,26], maxZoom:15});
+  }
+}
+function initDayMap(n){
+  if(typeof L === "undefined") return;
+  var el = document.getElementById("map-" + n);
+  if(!el || el.offsetParent === null && !el.offsetWidth) return;
+  if(dayMaps[n]){ fitDayMap(n); return; }
+  var spots = SPOTS[n - 1];
+  var map = L.map(el, {
+    dragging:false, scrollWheelZoom:false, doubleClickZoom:false,
+    touchZoom:false, boxZoom:false, keyboard:false, zoomControl:false
+  });
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom:19,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  spots.forEach(function(sp, k){
+    var icon = L.divIcon({
+      className:"", iconSize:[30,30], iconAnchor:[15,15], popupAnchor:[0,-16],
+      html:'<span class="num-marker" style="background:' + COLORS[n - 1] + '">' + (k + 1) + '</span>'
+    });
+    L.marker([sp[1], sp[2]], {icon:icon, keyboard:false})
+      .addTo(map)
+      .bindPopup((k + 1) + " " + sp[0]);
+  });
+  dayMaps[n] = map;
+  fitDayMap(n);
+}
 function openDay(n, scroll){
   var card = document.getElementById("day-" + n);
   if(!card) return;
   card.classList.add("open");
   card.querySelector(".day-head").setAttribute("aria-expanded","true");
+  setTimeout(function(){ initDayMap(n); }, 60);
   if(scroll) setTimeout(function(){ card.scrollIntoView({behavior:"smooth", block:"start"}); }, 60);
 }
 
