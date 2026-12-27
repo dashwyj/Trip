@@ -931,6 +931,37 @@ toTop.addEventListener("click", function(){
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({top:0, behavior: reduce ? "auto" : "smooth"});
 });
+
+/* ---- auto-jump to today during the trip (2027/7/13 = day 1 … 7/21 = day 9) ----
+   Uses the device's local date; outside the trip the page opens on 總覽 as usual.
+   ?day=1~9 forces that day instead (handy for testing before departure). */
+(function(){
+  var day = null;
+  var param = new URLSearchParams(window.location.search).get("day");
+  if(param !== null && /^[1-9]$/.test(param)){
+    day = parseInt(param, 10);
+  } else {
+    var now = new Date();
+    var start = new Date(2027, 6, 13); /* local midnight, 2027-07-13 */
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var diff = Math.round((today - start) / 86400000);
+    if(diff >= 0 && diff < 9) day = diff + 1;
+  }
+  if(!day) return;
+  /* close the default-open day 1 so today is the one expanded card */
+  document.querySelectorAll(".day.open").forEach(function(c){
+    if(c.id !== "day-" + day){
+      c.classList.remove("open");
+      c.querySelector(".day-head").setAttribute("aria-expanded", "false");
+    }
+  });
+  showTab("days");
+  openDay(day, false); /* expands the card and initializes its map */
+  setTimeout(function(){
+    document.getElementById("day-" + day)
+      .scrollIntoView({behavior:"auto", block:"start"});
+  }, 100);
+})();
 </script>
 </body>
 </html>
