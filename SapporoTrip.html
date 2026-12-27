@@ -141,20 +141,15 @@
   .vote-btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(61,44,63,.25)}
 
   /* ---------- day nav 1-9 one row ---------- */
-  .day-nav{display:flex;flex-wrap:nowrap;gap:7px;margin:4px 0 20px}
-  .day-nav button{flex:1 1 0;min-width:0;border:2px solid var(--line);background:var(--card);
-    border-radius:18px;padding:9px 0 8px;box-shadow:0 4px 0 rgba(61,44,63,.10);color:var(--ink);
-    transition:transform .15s}
-  .day-nav button:hover{transform:rotate(-2deg) scale(1.06)}
-  .day-nav button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(61,44,63,.10)}
-  .day-nav .ic{display:block;font-size:20px;line-height:1.25}
-  .day-nav .num{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;
-    color:#fff;font-weight:900;font-size:14.5px;margin-top:4px}
+  .day-nav{display:flex;flex-wrap:nowrap;gap:2px;margin:4px 0 14px}
+  .day-nav button{flex:1 1 0;min-width:0;border:0;background:none;box-shadow:none;
+    padding:8px 0;min-height:56px;transition:transform .15s}
+  .day-nav button:hover{transform:rotate(-4deg) scale(1.18)}
+  .day-nav button:active{transform:scale(1.05)}
+  .day-nav .num{display:block;font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;
+    font-weight:900;font-size:30px;line-height:1.2}
   @media(max-width:560px){
-    .day-nav{gap:4px}
-    .day-nav button{border-radius:14px;padding:7px 0 6px}
-    .day-nav .ic{font-size:16px}
-    .day-nav .num{width:21px;height:21px;font-size:12.5px}
+    .day-nav .num{font-size:26px}
   }
 
   /* ---------- day cards ---------- */
@@ -174,17 +169,15 @@
   .day-body{display:none;padding:2px 20px 20px 20px;border-top:3px dotted var(--line)}
   .day.open .day-body{display:block}
 
-  /* mini route map */
-  .minimap{margin-top:16px;border:2px dashed var(--pink);border-radius:20px;padding:13px 15px 15px;
-    background:linear-gradient(180deg,var(--blue-soft),transparent 130%)}
-  .minimap .mm-title{font-weight:900;font-size:16.5px;margin-bottom:10px}
-  .mm-flow{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
-  .mm-stop{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:2px solid var(--line);
-    border-radius:999px;padding:5px 13px 5px 6px;font-weight:700;font-size:16px;line-height:1.35}
-  .mm-stop.end{border-color:var(--pink)}
-  .mm-stop .n{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;
-    color:#fff;font-weight:900;font-size:13.5px}
-  .mm-arrow{color:var(--pink-deep);font-weight:900;font-size:17px}
+  /* real map (OpenStreetMap embed) */
+  .minimap{margin-top:16px}
+  .minimap .mm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+  .minimap .mm-title{font-weight:900;font-size:16.5px}
+  .map-link{flex:none;font-weight:900;font-size:15.5px;text-decoration:none;color:var(--pink-deep);
+    background:var(--pink-soft);border-radius:999px;padding:5px 15px}
+  .map-frame{display:block;width:100%;height:200px;border:2px solid var(--line);border-radius:18px;
+    background:var(--blue-soft)}
+  .map-route{color:var(--muted);font-weight:700;font-size:15.5px;margin-top:8px;line-height:1.55}
 
   /* five blocks per day */
   .blocks{display:grid;gap:11px;margin-top:14px}
@@ -201,7 +194,7 @@
   }
   .fact{display:flex;gap:10px;border-radius:18px;padding:12px 16px;margin-top:11px;font-size:17px}
   .fact b{flex:none}
-  .fact.transport{background:var(--blue-soft)} .fact.elder{background:var(--yellow-soft)}
+  .fact.transport{background:var(--blue-soft)} .fact.elder{background:var(--yellow-soft);flex-direction:column;gap:3px}
   .fact.holiday{background:var(--pink-soft)}
 
   /* ---------- stay / transport ---------- */
@@ -216,6 +209,8 @@
     background:var(--yellow-soft);color:#9a6b00;border:2px dashed var(--yellow)}
   @media (prefers-color-scheme: dark){.badge{color:var(--yellow)}}
   .needs{display:flex;flex-wrap:wrap;gap:9px;margin-top:4px}
+  .row-note{flex:1 1 100%;background:var(--pink-soft);border-radius:14px;padding:10px 14px;
+    font-weight:700;font-size:16.5px}
 
   /* ---------- checklist ---------- */
   .progress-card{text-align:center}
@@ -334,7 +329,6 @@
         <span class="chip c-green">房間近電梯</span>
         <span class="chip c-purple">免費取消優先</span>
       </div>
-      <p class="note" style="margin:12px 0 0">札幌分兩段住：去旭川那晚只帶小包，行李可寄放在札幌飯店或放包車上。</p>
     </div>
 
     <h2><span class="dot" style="background:var(--blue)">➜</span>交通（待訂）</h2>
@@ -367,12 +361,13 @@ var COLORS = ["#e14e83","#4fb3d9","#4fc38a","#9b7ede","#e8a20c","#ff7aa8","#3aa1
 var SOFT = ["var(--pink-soft)","var(--blue-soft)","var(--green-soft)","var(--purple-soft)","var(--yellow-soft)","var(--pink-soft)","var(--green-soft)","var(--blue-soft)","var(--pink-soft)"];
 
 /* 五個區塊：早餐／早上行程／中午／下午行程／晚餐 */
+/* 餐食（早餐/中午/晚餐）同一個顏色；行程（早上/下午）同一個顏色 */
 var BLOCK_DEFS = [
   ["breakfast","早餐","☀","var(--yellow-soft)"],
   ["morning","早上行程","✿","var(--green-soft)"],
-  ["noon","中午","♥","var(--pink-soft)"],
-  ["afternoon","下午行程","★","var(--blue-soft)"],
-  ["dinner","晚餐","☾","var(--purple-soft)"]
+  ["noon","中午","♥","var(--yellow-soft)"],
+  ["afternoon","下午行程","★","var(--green-soft)"],
+  ["dinner","晚餐","☾","var(--yellow-soft)"]
 ];
 
 var DAYS = [
@@ -403,7 +398,7 @@ var DAYS = [
      dinner:[["札幌市區晚餐待定","回飯店附近輕鬆吃"]]
    },
    transport:"JR 札幌 → 小樽約 40 分鐘，當日來回",
-   elder:"運河與堺町通多為平路，累了隨時進店坐下來吃甜點。"},
+   elder:"運河與堺町通多為平路，累了隨時進店坐下來吃甜點。去旭川那晚只帶小包，行李可寄放在札幌飯店。"},
   {n:3, date:"7/15（四）", title:"包車北上・富良野美瑛", stay:"住旭川", icon:"✿",
    map:["札幌","富田農場","四季彩之丘","青池・白鬚瀑布","旭川"],
    blocks:{
@@ -494,6 +489,19 @@ var DAYS = [
    elder:"10 人移動慢，寧可早到機場休息，也不要趕車。"}
 ];
 
+/* 每日地圖中心：札幌／小樽／富良野美瑛／旭川／札幌／札幌／支笏湖登別／洞爺湖／新千歲機場 */
+var GEO = [
+  [43.06,141.35,0.06,0.10,12],
+  [43.19,141.00,0.06,0.10,12],
+  [43.46,142.42,0.28,0.45,9],
+  [43.77,142.36,0.10,0.16,11],
+  [43.06,141.35,0.06,0.10,12],
+  [43.06,141.35,0.06,0.10,12],
+  [42.63,141.24,0.22,0.38,9],
+  [42.60,140.82,0.09,0.15,11],
+  [42.78,141.69,0.12,0.20,10]
+];
+
 var ROUTE = [
   [1,"札幌","7/13 抵達"],[2,"小樽","7/14 JR來回"],[3,"富良野・美瑛","7/15 包車北上"],
   [4,"旭川","7/16 動物園"],[5,"札幌","7/17 吃帝王蟹"],[6,"札幌","7/18 夜景"],
@@ -501,7 +509,7 @@ var ROUTE = [
 ];
 
 var STAYS = [
-  ["7/13・7/14","札幌 2 晚","抵達先住兩晚，小樽當日來回"],
+  ["7/13・7/14","札幌 2 晚","抵達先住兩晚，小樽當日來回","去旭川那晚只帶小包，行李可寄放在札幌飯店。"],
   ["7/15","旭川 1 晚","富良野美瑛玩完順路住，不拉回札幌"],
   ["7/16・17・18","札幌 3 晚","連假週末市區慢活"],
   ["7/19・7/20","洞爺湖 2 晚","湖畔溫泉，連住兩晚放鬆"]
@@ -587,8 +595,7 @@ DAYS.forEach(function(d, i){
   var b = document.createElement("button");
   b.type = "button";
   b.setAttribute("aria-label", "第 " + d.n + " 天 " + d.date + " " + d.title);
-  b.innerHTML = '<span class="ic" aria-hidden="true">' + d.icon + '</span>' +
-                '<span class="num" style="background:' + COLORS[i] + '">' + d.n + '</span>';
+  b.innerHTML = '<span class="num" style="color:' + COLORS[i] + '">' + d.n + '</span>';
   b.addEventListener("click", function(){ openDay(d.n, true); });
   dayNav.appendChild(b);
 });
@@ -600,11 +607,16 @@ DAYS.forEach(function(d, i){
   card.className = "day" + (i === 0 ? " open" : "");
   card.id = "day-" + d.n;
 
-  var mm = d.map.map(function(s, j){
-    var arrow = j > 0 ? '<span class="mm-arrow" aria-hidden="true">➜</span>' : "";
-    var end = (j === 0 || j === d.map.length - 1) ? " end" : "";
-    return arrow + '<span class="mm-stop' + end + '"><span class="n" style="background:' + COLORS[i] + '">' + (j + 1) + '</span>' + s + '</span>';
-  }).join("");
+  var g = GEO[i];
+  var bbox = [(g[1]-g[3]).toFixed(4),(g[0]-g[2]).toFixed(4),(g[1]+g[3]).toFixed(4),(g[0]+g[2]).toFixed(4)].join("%2C");
+  var embed = "https://www.openstreetmap.org/export/embed.html?bbox=" + bbox +
+              "&layer=mapnik&marker=" + g[0] + "%2C" + g[1];
+  var mapUrl = "https://www.openstreetmap.org/?mlat=" + g[0] + "&mlon=" + g[1] +
+               "#map=" + g[4] + "/" + g[0] + "/" + g[1];
+  var mm = '<div class="mm-head"><span class="mm-title">♥ 當天地圖</span>' +
+      '<a class="map-link" href="' + mapUrl + '" target="_blank" rel="noopener">開地圖 ➜</a></div>' +
+    '<iframe class="map-frame" title="第 ' + d.n + ' 天地圖" loading="lazy" src="' + embed + '"></iframe>' +
+    '<div class="map-route">' + d.map.join(" ➜ ") + '</div>';
 
   var blocks = BLOCK_DEFS.map(function(def){
     var items = (d.blocks[def[0]] || []).map(function(it){
@@ -624,12 +636,11 @@ DAYS.forEach(function(d, i){
       '<span class="chev" aria-hidden="true">▾</span>' +
     '</button>' +
     '<div class="day-body">' +
-      '<div class="minimap"><div class="mm-title">♥ 當天路線小地圖</div>' +
-      '<div class="mm-flow">' + mm + '</div></div>' +
+      '<div class="minimap">' + mm + '</div>' +
       '<div class="blocks">' + blocks + '</div>' +
       (d.holiday ? '<div class="fact holiday"><b>♥ 連假</b><span>' + d.holiday + '</span></div>' : '') +
       '<div class="fact transport"><b>➜ 交通</b><span>' + d.transport + '</span></div>' +
-      '<div class="fact elder"><b>✿ 長輩</b><span>' + d.elder + '</span></div>' +
+      '<div class="fact elder"><b>✿ 當天行程重點提醒</b><span>' + d.elder + '</span></div>' +
     '</div>';
   var head = card.querySelector(".day-head");
   head.addEventListener("click", function(){
@@ -654,7 +665,8 @@ function renderRows(elId, rows){
     div.className = "row";
     div.innerHTML = '<span class="when">' + r[0] + '</span>' +
       '<span class="what"><b>' + r[1] + '</b><span>' + r[2] + '</span></span>' +
-      '<span class="badge">待訂</span>';
+      '<span class="badge">待訂</span>' +
+      (r[3] ? '<div class="row-note">♥ ' + r[3] + '</div>' : '');
     el.appendChild(div);
   });
 }
