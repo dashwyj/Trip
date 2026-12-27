@@ -262,6 +262,17 @@
     background:var(--pink-deep);color:#fff;font-weight:900;font-size:16.5px;
     box-shadow:0 6px 0 rgba(61,44,63,.25)}
   .to-top:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(61,44,63,.25)}
+
+  /* ---------- fly-to-day transition (vehicle flies out, card flies in) ---------- */
+  .fly-vehicle{position:fixed;left:0;top:0;z-index:200;pointer-events:none;opacity:0;
+    font-size:clamp(48px,14vw,68px);line-height:1;will-change:transform,opacity;
+    filter:drop-shadow(0 8px 10px rgba(61,44,63,.30))}
+  .fly-vehicle span{display:block}
+  .fly-trail{position:fixed;inset:0;width:100%;height:100%;z-index:199;pointer-events:none}
+  .fly-spark{position:fixed;left:0;top:0;z-index:201;pointer-events:none;opacity:0;
+    font-size:22px;font-weight:900;line-height:1;will-change:transform,opacity}
+  /* while a vehicle is flying, ignore taps that could interrupt it */
+  body.flying .tabbar,body.flying .stop,body.flying .day-nav button{pointer-events:none}
 </style>
 </head>
 <body>
@@ -588,10 +599,7 @@ ROUTE.forEach(function(r){
   var b = document.createElement("button");
   b.type = "button"; b.className = "stop";
   b.innerHTML = '<span class="n" style="background:' + COLORS[r[0]-1] + '">' + r[0] + '</span><b>' + r[1] + '</b><small>' + r[2] + '</small>';
-  b.addEventListener("click", function(){
-    showTab("days");
-    openDay(r[0], true);
-  });
+  b.addEventListener("click", function(){ flyToDay(r[0], b); });
   routeEl.appendChild(b);
 });
 
@@ -602,7 +610,7 @@ DAYS.forEach(function(d, i){
   b.type = "button";
   b.setAttribute("aria-label", "第 " + d.n + " 天 " + d.date + " " + d.title);
   b.innerHTML = '<span class="num" style="color:' + COLORS[i] + '">' + d.n + '</span>';
-  b.addEventListener("click", function(){ openDay(d.n, true); });
+  b.addEventListener("click", function(){ flyToDay(d.n, b); });
   dayNav.appendChild(b);
 });
 
@@ -858,6 +866,207 @@ function openDay(n, scroll){
   card.querySelector(".day-head").setAttribute("aria-expanded","true");
   setTimeout(function(){ initDayMap(n); }, 60);
   if(scroll) setTimeout(function(){ card.scrollIntoView({behavior:"smooth", block:"start"}); }, 60);
+}
+
+/* ---- fly-to-day transition ----
+   Tapping a day in 行程順序 (or the 1-9 day nav): the box pops and turns into
+   that day's vehicle, which flies out along a dotted arc; the page switches
+   to 每日行程, the vehicle flies back in and lands on the day card as it
+   pops into place. About 0.9s total; taps are ignored mid-flight, and
+   prefers-reduced-motion jumps straight there. Auto-jump (?day / trip date)
+   never uses this. */
+var VEHICLES = ["✈️","🚆","🚌","🚆","🚇","🚃","🚌","🚗","✈️"]; /* day 8: car, no boat */
+var VEHICLE_FLIP = {2:true, 4:true, 6:true, 8:true}; /* side-view emoji face left; flip to travel right */
+var flying = false, trailSeq = 0;
+
+function sleep(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
+function nextFrame(){ return new Promise(function(res){ requestAnimationFrame(res); }); }
+function vehicleTransform(x, y, rot, scale){
+  return "translate(" + x + "px," + y + "px) translate(-50%,-50%) rotate(" + rot + "deg) scale(" + scale + ")";
+}
+function quadPoint(p0, p1, p2, t){
+  var u = 1 - t;
+  return {x: u*u*p0.x + 2*u*t*p1.x + t*t*p2.x,
+          y: u*u*p0.y + 2*u*t*p1.y + t*t*p2.y};
+}
+function arcFrames(from, ctrl, to, rotFrom, rotTo, scaleFrom, scaleTo){
+  return [0, .25, .5, .75, 1].map(function(t){
+    var p = quadPoint(from, ctrl, to, t);
+    return {transform: vehicleTransform(p.x, p.y,
+              rotFrom + (rotTo - rotFrom) * t,
+              scaleFrom + (scaleTo - scaleFrom) * t),
+            opacity: 1, offset: t};
+  });
+}
+/* dotted trail revealed behind the vehicle via a mask that draws itself */
+function makeTrail(from, ctrl, to, duration){
+  var NS = "http://www.w3.org/2000/svg";
+  var W = window.innerWidth, H = window.innerHeight;
+  var id = "fly-trail-mask-" + (++trailSeq);
+  var d = "M" + from.x + " " + from.y + " Q" + ctrl.x + " " + ctrl.y + " " + to.x + " " + to.y;
+  var svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "fly-trail");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.setAttribute("aria-hidden", "true");
+  var defs = document.createElementNS(NS, "defs");
+  var mask = document.createElementNS(NS, "mask");
+  mask.setAttribute("id", id);
+  mask.setAttribute("maskUnits", "userSpaceOnUse");
+  mask.setAttribute("x", "0"); mask.setAttribute("y", "0");
+  mask.setAttribute("width", W); mask.setAttribute("height", H);
+  var maskPath = document.createElementNS(NS, "path");
+  maskPath.setAttribute("d", d);
+  maskPath.setAttribute("fill", "none");
+  maskPath.setAttribute("stroke", "#ffffff");
+  maskPath.setAttribute("stroke-width", "16");
+  maskPath.setAttribute("stroke-linecap", "round");
+  mask.appendChild(maskPath);
+  defs.appendChild(mask);
+  svg.appendChild(defs);
+  var path = document.createElementNS(NS, "path");
+  path.setAttribute("d", d);
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", "#ff7aa8");
+  path.setAttribute("stroke-width", "6");
+  path.setAttribute("stroke-linecap", "round");
+  path.setAttribute("stroke-dasharray", "0.1 15");
+  path.setAttribute("mask", "url(#" + id + ")");
+  svg.appendChild(path);
+  document.body.appendChild(svg);
+  var len = maskPath.getTotalLength();
+  maskPath.style.strokeDasharray = len;
+  maskPath.style.strokeDashoffset = len;
+  maskPath.animate(
+    [{strokeDashoffset: String(len)}, {strokeDashoffset: "0"}],
+    {duration: duration, easing: "linear", fill: "forwards"});
+  return svg;
+}
+function fadeOutTrail(svg){
+  if(!svg) return;
+  var anim = svg.animate([{opacity: 1}, {opacity: 0}], {duration: 220, fill: "forwards"});
+  anim.onfinish = function(){ svg.remove(); };
+}
+function burstSparks(x, y){
+  var glyphs = [["♥","#e14e83"],["★","#e8a20c"],["♥","#ff7aa8"],["★","#4fc38a"],["♥","#9b7ede"]];
+  glyphs.forEach(function(g, i){
+    var s = document.createElement("span");
+    s.className = "fly-spark";
+    s.textContent = g[0];
+    s.style.color = g[1];
+    s.setAttribute("aria-hidden", "true");
+    document.body.appendChild(s);
+    var ang = -Math.PI / 2 + (i - 2) * 0.62;
+    var dist = 52 + (i % 2) * 22;
+    var anim = s.animate([
+      {transform: vehicleTransform(x, y, 0, .4), opacity: 0},
+      {transform: vehicleTransform(x + Math.cos(ang) * dist * .6, y + Math.sin(ang) * dist * .6, (i - 2) * 24, 1.15), opacity: 1, offset: .45},
+      {transform: vehicleTransform(x + Math.cos(ang) * dist, y + Math.sin(ang) * dist + 14, (i - 2) * 40, .8), opacity: 0}
+    ], {duration: 460, easing: "ease-out"});
+    anim.onfinish = function(){ s.remove(); };
+  });
+}
+function scrollToCard(card){
+  var y = card.getBoundingClientRect().top + window.pageYOffset - 96;
+  window.scrollTo({top: Math.max(0, y), behavior: "instant"});
+}
+function jumpToDay(n){
+  showTab("days");
+  openDay(n, false);
+  requestAnimationFrame(function(){
+    var card = document.getElementById("day-" + n);
+    if(card) scrollToCard(card);
+  });
+}
+function flyToDay(n, sourceEl){
+  if(flying) return;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce || !sourceEl || !sourceEl.animate){ jumpToDay(n); return; }
+  flying = true;
+  document.body.classList.add("flying");
+  var vehicle = null, sourceAnim = null;
+  (async function(){
+    try {
+      var rect = sourceEl.getBoundingClientRect();
+      var start = {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
+      vehicle = document.createElement("div");
+      vehicle.className = "fly-vehicle";
+      vehicle.setAttribute("aria-hidden", "true");
+      var inner = document.createElement("span");
+      inner.textContent = VEHICLES[n - 1];
+      if(VEHICLE_FLIP[n]) inner.style.transform = "scaleX(-1)";
+      vehicle.appendChild(inner);
+      vehicle.style.transform = vehicleTransform(start.x, start.y, 0, .3);
+      document.body.appendChild(vehicle);
+
+      /* the box pops, shrinks away, and the vehicle springs out of it */
+      sourceAnim = sourceEl.animate([
+        {transform: "scale(1) rotate(0deg)", opacity: 1},
+        {transform: "scale(1.12) rotate(-2deg)", opacity: 1, offset: .45},
+        {transform: "scale(.9) rotate(1deg)", opacity: .3}
+      ], {duration: 300, easing: "ease-out", fill: "forwards"});
+      vehicle.animate([
+        {transform: vehicleTransform(start.x, start.y, 6, .3), opacity: 0},
+        {transform: vehicleTransform(start.x, start.y - 14, -6, 1.18), opacity: 1, offset: .7},
+        {transform: vehicleTransform(start.x, start.y - 10, -4, 1), opacity: 1}
+      ], {duration: 210, easing: "ease-out", fill: "forwards"});
+      await sleep(165);
+
+      /* fly out along an arc to the top-right, leaving a dotted trail */
+      var from = {x: start.x, y: start.y - 10};
+      var exit = {x: window.innerWidth + 100, y: Math.max(64, start.y - 240)};
+      var ctrl1 = {x: (from.x + exit.x) / 2, y: Math.min(from.y, exit.y) - 130};
+      var trail1 = makeTrail(from, ctrl1, exit, 330);
+      vehicle.animate(arcFrames(from, ctrl1, exit, -4, -18, 1, .92),
+        {duration: 340, easing: "cubic-bezier(.5,0,.8,.45)", fill: "forwards"});
+      await sleep(300);
+
+      /* switch to 每日行程 and land the scroll while the vehicle is away */
+      fadeOutTrail(trail1);
+      showTab("days");
+      openDay(n, false);
+      await nextFrame();
+      var card = document.getElementById("day-" + n);
+      scrollToCard(card);
+      await nextFrame();
+      if(sourceAnim){ sourceAnim.cancel(); sourceAnim = null; }
+      var numRect = card.querySelector(".day-num").getBoundingClientRect();
+      var target = {x: numRect.left + numRect.width / 2, y: numRect.top + numRect.height / 2};
+
+      /* fly back in from the left and land on the day number */
+      var entry = {x: -100, y: Math.max(70, target.y - 170)};
+      var ctrl2 = {x: (entry.x + target.x) / 2, y: Math.min(entry.y, target.y) - 90};
+      var trail2 = makeTrail(entry, ctrl2, target, 320);
+      vehicle.animate(arcFrames(entry, ctrl2, target, -14, 4, .92, 1),
+        {duration: 330, easing: "cubic-bezier(.25,.7,.35,1)", fill: "forwards"});
+      await sleep(255);
+
+      /* card flies in with a pop; vehicle shrinks into the day number */
+      fadeOutTrail(trail2);
+      card.animate([
+        {transform: "translateY(24px) scale(.955)", opacity: .35},
+        {transform: "translateY(-4px) scale(1.012)", opacity: 1, offset: .7},
+        {transform: "translateY(0) scale(1)", opacity: 1}
+      ], {duration: 300, easing: "ease-out"});
+      card.querySelector(".day-num").animate([
+        {transform: "scale(1) rotate(0deg)"},
+        {transform: "scale(1.28) rotate(-9deg)", offset: .45},
+        {transform: "scale(1) rotate(0deg)"}
+      ], {duration: 380, delay: 30, easing: "ease-out"});
+      vehicle.animate([
+        {transform: vehicleTransform(target.x, target.y, 4, 1), opacity: 1},
+        {transform: vehicleTransform(target.x, target.y, 10, .3), opacity: 0}
+      ], {duration: 210, easing: "ease-in", fill: "forwards"});
+      burstSparks(target.x, target.y);
+      await sleep(230);
+    } catch(e) {
+      jumpToDay(n); /* never leave the tap without a landing */
+    } finally {
+      if(sourceAnim) sourceAnim.cancel();
+      if(vehicle) vehicle.remove();
+      document.body.classList.remove("flying");
+      flying = false;
+    }
+  })();
 }
 
 /* ---- stay / transport rows ---- */
