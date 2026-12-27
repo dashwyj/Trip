@@ -140,9 +140,26 @@
     border-radius:999px;border:3px solid var(--card);box-shadow:0 6px 0 rgba(61,44,63,.25);padding:12px 20px;text-align:center}
   .vote-btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(61,44,63,.25)}
 
+  /* ---------- day nav 1-9 one row ---------- */
+  .day-nav{display:flex;flex-wrap:nowrap;gap:7px;margin:4px 0 20px}
+  .day-nav button{flex:1 1 0;min-width:0;border:2px solid var(--line);background:var(--card);
+    border-radius:18px;padding:9px 0 8px;box-shadow:0 4px 0 rgba(61,44,63,.10);color:var(--ink);
+    transition:transform .15s}
+  .day-nav button:hover{transform:rotate(-2deg) scale(1.06)}
+  .day-nav button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(61,44,63,.10)}
+  .day-nav .ic{display:block;font-size:20px;line-height:1.25}
+  .day-nav .num{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;
+    color:#fff;font-weight:900;font-size:14.5px;margin-top:4px}
+  @media(max-width:560px){
+    .day-nav{gap:4px}
+    .day-nav button{border-radius:14px;padding:7px 0 6px}
+    .day-nav .ic{font-size:16px}
+    .day-nav .num{width:21px;height:21px;font-size:12.5px}
+  }
+
   /* ---------- day cards ---------- */
   .day{background:var(--card);border:2px solid var(--line);border-radius:28px;box-shadow:var(--shadow);
-    margin-bottom:16px;overflow:hidden}
+    margin-bottom:16px;overflow:hidden;scroll-margin-top:96px}
   .day-head{width:100%;display:flex;align-items:center;gap:14px;background:none;border:0;text-align:left;
     padding:16px 18px;min-height:76px;color:var(--ink)}
   .day-num{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff;
@@ -156,11 +173,32 @@
   .day.open .chev{transform:rotate(180deg)}
   .day-body{display:none;padding:2px 20px 20px 20px;border-top:3px dotted var(--line)}
   .day.open .day-body{display:block}
-  .spots{list-style:none;margin:14px 0;padding:0;display:grid;gap:9px}
-  .spots li{display:flex;gap:11px;align-items:flex-start}
-  .spots .ic{flex:none;width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font-size:17px;margin-top:1px}
-  .spots b{font-size:18.5px}
-  .spots span{color:var(--muted);font-size:16.5px;display:block;line-height:1.5}
+
+  /* mini route map */
+  .minimap{margin-top:16px;border:2px dashed var(--pink);border-radius:20px;padding:13px 15px 15px;
+    background:linear-gradient(180deg,var(--blue-soft),transparent 130%)}
+  .minimap .mm-title{font-weight:900;font-size:16.5px;margin-bottom:10px}
+  .mm-flow{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+  .mm-stop{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:2px solid var(--line);
+    border-radius:999px;padding:5px 13px 5px 6px;font-weight:700;font-size:16px;line-height:1.35}
+  .mm-stop.end{border-color:var(--pink)}
+  .mm-stop .n{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;
+    color:#fff;font-weight:900;font-size:13.5px}
+  .mm-arrow{color:var(--pink-deep);font-weight:900;font-size:17px}
+
+  /* five blocks per day */
+  .blocks{display:grid;gap:11px;margin-top:14px}
+  .block{display:flex;gap:13px;border-radius:18px;padding:13px 16px;align-items:flex-start}
+  .block .bl{flex:none;width:82px;font-weight:900;font-size:16.5px;line-height:1.4;padding-top:1px}
+  .block .bl .bic{display:block;font-size:19px;line-height:1.3}
+  .block ul{list-style:none;margin:0;padding:0;display:grid;gap:7px;flex:1;min-width:0}
+  .block li b{font-size:18px}
+  .block li span{color:var(--muted);font-size:16px;display:block;line-height:1.5}
+  @media(max-width:560px){
+    .block{gap:9px;padding:12px 13px}
+    .block .bl{width:64px;font-size:15px}
+    .day-body{padding:2px 14px 16px}
+  }
   .fact{display:flex;gap:10px;border-radius:18px;padding:12px 16px;margin-top:11px;font-size:17px}
   .fact b{flex:none}
   .fact.transport{background:var(--blue-soft)} .fact.elder{background:var(--yellow-soft)}
@@ -200,6 +238,14 @@
     border:3px dashed var(--pink);background:var(--card);color:var(--pink-deep);font-weight:900;font-size:17px}
   footer{text-align:center;color:var(--muted);font-size:15.5px;margin-top:44px;line-height:1.8}
   footer .hearts{color:var(--pink);letter-spacing:8px;font-size:17px}
+
+  /* ---------- back to top ---------- */
+  .to-top{position:fixed;right:16px;z-index:60;
+    bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    min-height:52px;padding:10px 20px;border-radius:999px;border:3px solid var(--card);
+    background:var(--pink-deep);color:#fff;font-weight:900;font-size:16.5px;
+    box-shadow:0 6px 0 rgba(61,44,63,.25)}
+  .to-top:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(61,44,63,.25)}
 </style>
 </head>
 <body>
@@ -211,10 +257,7 @@
   <h1>路本趴趴造之<span class="hl">札幌遊</span> 行程</h1>
   <p class="dates">2027 / 7 / 13（二）－ 7 / 21（三）・9 天 8 夜</p>
   <div class="chips">
-    <span class="chip c-pink">👨‍👩‍👧‍👦 10 人（長輩 2・青少年 3・大人 5）</span>
-    <span class="chip c-green">無自駕・悠活慢走</span>
     <span class="chip c-blue">✈ CI130 去・CI131 回（時間待確認）</span>
-    <span class="chip c-yellow">住宿・包車待訂</span>
   </div>
   <svg class="wave" viewBox="0 0 1200 26" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 14 Q 75 2 150 14 T 300 14 T 450 14 T 600 14 T 750 14 T 900 14 T 1050 14 T 1200 14" fill="none" stroke="#ff7aa8" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 14"/>
@@ -275,7 +318,7 @@
 
   <!-- ================= 每日行程 ================= -->
   <section class="panel" id="panel-days" role="tabpanel">
-    <h2><span class="dot" style="background:var(--green)">★</span>9 天行程，點開看細節</h2>
+    <div class="day-nav" id="day-nav" aria-label="選第幾天"></div>
     <div id="day-list"></div>
   </section>
 
@@ -296,14 +339,13 @@
 
     <h2><span class="dot" style="background:var(--blue)">➜</span>交通（待訂）</h2>
     <div class="rows" id="transport-rows"></div>
-    <p class="note" style="margin-top:14px">全程無自駕：市區地鐵＋計程車、小樽與旭川搭 JR，只有 7/15、7/19 兩天包車邊移動邊玩。</p>
   </section>
 
   <!-- ================= 清單 ================= -->
   <section class="panel" id="panel-list" role="tabpanel">
     <h2><span class="dot" style="background:#e8a20c">✿</span>出發前清單</h2>
     <div class="card progress-card">
-      <div class="progress-text" id="progress-text">準備進度 0 / 12</div>
+      <div class="progress-text" id="progress-text">準備進度 0 / 21</div>
       <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
       <div class="note">打勾會存在這支手機／這個瀏覽器裡，下次打開還在。</div>
     </div>
@@ -318,64 +360,136 @@
   </footer>
 </main>
 
+<button class="to-top" id="to-top" type="button" aria-label="回到置頂">↑ 回到置頂</button>
+
 <script>
 var COLORS = ["#e14e83","#4fb3d9","#4fc38a","#9b7ede","#e8a20c","#ff7aa8","#3aa17e","#4fb3d9","#e14e83"];
 var SOFT = ["var(--pink-soft)","var(--blue-soft)","var(--green-soft)","var(--purple-soft)","var(--yellow-soft)","var(--pink-soft)","var(--green-soft)","var(--blue-soft)","var(--pink-soft)"];
 
+/* 五個區塊：早餐／早上行程／中午／下午行程／晚餐 */
+var BLOCK_DEFS = [
+  ["breakfast","早餐","☀","var(--yellow-soft)"],
+  ["morning","早上行程","✿","var(--green-soft)"],
+  ["noon","中午","♥","var(--pink-soft)"],
+  ["afternoon","下午行程","★","var(--blue-soft)"],
+  ["dinner","晚餐","☾","var(--purple-soft)"]
+];
+
 var DAYS = [
   {n:1, date:"7/13（二）", title:"抵達札幌・市區散步", stay:"住札幌", icon:"✈",
-   spots:[["大通公園","抵達後先到飯店休息，傍晚出來散步吹風"],
-          ["札幌電視塔","就在大通公園旁，順路拍照"],
-          ["狸小路商店街","晚餐＋逛逛，第一天輕鬆就好"]],
+   map:["新千歲機場","札幌飯店","大通公園","狸小路"],
+   blocks:{
+     breakfast:[["待定","出發日，出發前自行用餐"]],
+     morning:[["搭 CI130 出發","航班時間待確認，抵達新千歲機場"],
+              ["前往札幌飯店","放行李、稍作休息"]],
+     noon:[["午餐待定","抵達時間確認後再排，市區簡單吃就好"]],
+     afternoon:[["大通公園","傍晚出來散步吹風"],
+                ["札幌電視塔","就在大通公園旁，順路拍照"]],
+     dinner:[["狸小路商店街附近","晚餐待定，第一天輕鬆吃、逛逛就好"]]
+   },
    transport:"機場到札幌市區搭 JR 快速或機場巴士（航班時間待確認）",
    elder:"第一天不排滿，長輩先休息、調整作息最重要。"},
   {n:2, date:"7/14（三）", title:"小樽一日遊", stay:"住札幌", icon:"⚓",
-   spots:[["小樽運河","平日去人比較少，沿著運河慢慢走"],
-          ["堺町通商店街","玻璃工藝、甜點店一路逛"],
-          ["音樂盒堂","堺町通尾端，蒸氣鐘整點報時"],
-          ["小樽水族館","下午搭巴士過去，看企鵝散步"]],
+   map:["札幌","小樽運河","堺町通・音樂盒堂","小樽水族館","札幌"],
+   blocks:{
+     breakfast:[["飯店早餐（待定）","吃飽再出發去小樽"]],
+     morning:[["JR 前往小樽","札幌出發約 40 分鐘"],
+              ["小樽運河","平日去人比較少，沿著運河慢慢走"],
+              ["堺町通商店街","玻璃工藝、甜點店一路逛"]],
+     noon:[["小樽市區午餐待定","海鮮丼等，現場挑順眼的店"]],
+     afternoon:[["音樂盒堂","堺町通尾端，蒸氣鐘整點報時"],
+                ["小樽水族館","搭巴士過去，看企鵝散步"],
+                ["JR 回札幌","傍晚回到市區"]],
+     dinner:[["札幌市區晚餐待定","回飯店附近輕鬆吃"]]
+   },
    transport:"JR 札幌 → 小樽約 40 分鐘，當日來回",
    elder:"運河與堺町通多為平路，累了隨時進店坐下來吃甜點。"},
   {n:3, date:"7/15（四）", title:"包車北上・富良野美瑛", stay:"住旭川", icon:"✿",
-   spots:[["富田農場","薰衣草花田，排平日避開連假人潮"],
-          ["精靈露台","森林小木屋聚落，時間夠再停留"],
-          ["四季彩之丘","美瑛的彩色花田，園內可搭遊園車"],
-          ["青池・白鬚瀑布","夢幻藍色池水，順路一起看"]],
+   map:["札幌","富田農場","四季彩之丘","青池・白鬚瀑布","旭川"],
+   blocks:{
+     breakfast:[["飯店早餐（待定）","提早吃，行李直接上包車"]],
+     morning:[["包車北上富良野","札幌出發約 2.5 小時"],
+              ["富田農場","薰衣草花田，排平日避開連假人潮"],
+              ["精靈露台","森林小木屋聚落，時間夠再停留"]],
+     noon:[["富良野・美瑛途中午餐待定","配合包車行程順路吃"]],
+     afternoon:[["四季彩之丘","美瑛的彩色花田，園內可搭遊園車"],
+                ["青池・白鬚瀑布","夢幻藍色池水，順路一起看"],
+                ["前往旭川入住","美瑛過去約 40 分鐘"]],
+     dinner:[["旭川市區晚餐待定","入住後附近找吃的"]]
+   },
    transport:"包車：札幌 → 富良野約 2.5 小時 → 美瑛約 1 小時 → 旭川約 40 分鐘，行李放車上",
    elder:"這天車程最長，景點可取捨；上車休息、下車拍照，不用趕。"},
   {n:4, date:"7/16（五）", title:"旭山動物園・回札幌", stay:"住札幌", icon:"★",
-   spots:[["旭山動物園","上午逛動物園，看企鵝、海豹、北極熊"],
-          ["男山酒造","順路參觀清酒資料館（看時間取捨）"],
-          ["狸小路・圓山神宮","回到札幌後，傍晚市區輕鬆逛"]],
+   map:["旭川飯店","旭山動物園","札幌","狸小路"],
+   blocks:{
+     breakfast:[["旭川飯店早餐（待定）","退房行李先寄放或帶著走"]],
+     morning:[["旭山動物園","看企鵝、海豹、北極熊，慢慢逛"]],
+     noon:[["午餐待定","動物園內或旭川市區簡單吃"],
+           ["男山酒造","順路參觀清酒資料館，看時間取捨"]],
+     afternoon:[["JR 特急回札幌","約 1.5 小時，車上休息"],
+                ["入住札幌飯店","有體力再去圓山神宮或狸小路逛逛"]],
+     dinner:[["札幌市區晚餐待定","飯店附近輕鬆吃"]]
+   },
    transport:"JR 特急旭川 → 札幌約 1.5 小時",
    elder:"動物園坡道多，長輩走主路線就好，善用園內休息區。"},
   {n:5, date:"7/17（六）", title:"札幌市區慢活・吃帝王蟹", stay:"住札幌", icon:"♥", holiday:"連假第一天，留在市區不跟人擠景點。",
-   spots:[["場外市場","早午餐吃帝王蟹，慢慢挑、慢慢吃"],
-          ["札幌市區自由活動","下午回飯店休息，或逛街買東西"]],
+   map:["札幌飯店","場外市場","市區逛街","札幌飯店"],
+   blocks:{
+     breakfast:[["飯店早餐（待定）","簡單吃，留肚子給中午的帝王蟹"]],
+     morning:[["睡晚一點・市區自由活動","不排滿，慢慢出門"]],
+     noon:[["場外市場帝王蟹早午餐","餐廳待定，熱門店先預約，慢慢挑、慢慢吃"]],
+     afternoon:[["回飯店休息","或市區逛街買東西，自由活動"]],
+     dinner:[["札幌市區晚餐待定","中午吃太飽，晚上輕鬆吃"]]
+   },
    transport:"市區地鐵＋計程車，短程移動",
    elder:"連假人多，市場裡牽好長輩，找好座位再慢慢點餐。"},
   {n:6, date:"7/18（日）", title:"札幌市區・博物館與夜景", stay:"住札幌", icon:"☾", holiday:"連假週末，市區景點分散，節奏放慢。",
-   spots:[["札幌啤酒博物館","認識北海道啤酒歷史，試飲看個人"],
-          ["AOAO 水族館","市區裡的水族館，室內不怕曬"],
-          ["藻岩山夜景","晚上天氣好再上山看夜景"]],
+   map:["札幌飯店","啤酒博物館","AOAO 水族館","藻岩山夜景"],
+   blocks:{
+     breakfast:[["飯店早餐（待定）","悠閒吃完再出門"]],
+     morning:[["札幌啤酒博物館","認識北海道啤酒歷史，試飲看個人"]],
+     noon:[["市區午餐待定","博物館附近或回市區吃"]],
+     afternoon:[["AOAO 水族館","市區裡的水族館，室內不怕曬"],
+                ["回飯店休息","傍晚再出門"]],
+     dinner:[["市區晚餐待定","吃完天氣好再上藻岩山看夜景"]]
+   },
    transport:"市區地鐵＋巴士／計程車",
    elder:"藻岩山有纜車不用爬山；太累就跳過夜景，早點休息。"},
   {n:7, date:"7/19（一）", title:"包車南下・支笏湖登別", stay:"住洞爺湖", icon:"♨", holiday:"海之日連假最後一天，包車不用擠 JR 轉乘。",
-   spots:[["支笏湖","搭遊覽船看清澈湖水"],
-          ["登別地獄谷","火山地形冒煙，步道平緩好走"],
-          ["伊達時代村","時間夠再進去，忍者表演看運氣"]],
+   map:["札幌","支笏湖","登別地獄谷","洞爺湖"],
+   blocks:{
+     breakfast:[["飯店早餐（待定）","退房，行李直接上包車"]],
+     morning:[["包車南下支笏湖","札幌出發約 1 小時"],
+              ["支笏湖遊覽船","看清澈湖水"]],
+     noon:[["登別・途中午餐待定","配合包車行程順路吃"]],
+     afternoon:[["登別地獄谷","火山地形冒煙，步道平緩好走"],
+                ["伊達時代村","時間夠再進去，忍者表演看運氣"],
+                ["前往洞爺湖入住","登別過去約 1 小時"]],
+     dinner:[["洞爺湖晚餐待定","溫泉旅館晚餐或湖畔用餐，訂房時確認是否含餐"]]
+   },
    transport:"包車：札幌 → 支笏湖約 1 小時 → 登別約 1.5 小時 → 洞爺湖約 1 小時",
    elder:"地獄谷步道有硫磺味，長輩慢慢走、不用走完全程。"},
   {n:8, date:"7/20（二）", title:"洞爺湖整天放鬆", stay:"住洞爺湖", icon:"〜",
-   spots:[["洞爺湖遊船","搭船繞湖，中島下船散步"],
-          ["有珠山纜車","天氣好上山看湖景與火山口"],
-          ["溫泉旅館放鬆","泡湯、整理行李，準備明天返程"]],
+   map:["溫泉旅館","洞爺湖遊船","中島","有珠山纜車","溫泉旅館"],
+   blocks:{
+     breakfast:[["溫泉旅館早餐（待定）","慢慢吃，不趕時間"]],
+     morning:[["洞爺湖遊船","搭船繞湖，中島下船散步"]],
+     noon:[["湖畔午餐待定","遊船回來附近吃"]],
+     afternoon:[["有珠山纜車","天氣好上山看湖景與火山口"],
+                ["溫泉旅館放鬆","泡湯、整理行李，準備明天返程"]],
+     dinner:[["洞爺湖晚餐待定","旅館晚餐或湖畔用餐，訂房時確認"]]
+   },
    transport:"湖畔步行＋纜車，不用長途移動",
    elder:"整天慢節奏，長輩泡溫泉注意水溫與時間，別泡太久。"},
   {n:9, date:"7/21（三）", title:"洞爺湖 → 新千歲機場・返程", stay:"回家囉", icon:"✈",
-   spots:[["前往新千歲機場","提早出發，預留轉乘時間"],
-          ["機場逛逛","機場很好逛，伴手禮最後補買"],
-          ["CI131 返程","航班時間待確認"]],
+   map:["洞爺湖","新千歲機場","CI131 回家"],
+   blocks:{
+     breakfast:[["溫泉旅館早餐（待定）","提早吃，退房出發"]],
+     morning:[["前往新千歲機場","約 2.5 小時，預留轉乘時間，提早出發不趕路"]],
+     noon:[["機場午餐待定","機場很好逛，伴手禮最後補買"]],
+     afternoon:[["CI131 返程","航班時間待確認"]],
+     dinner:[["待定","機上或返家後再吃"]]
+   },
    transport:"洞爺湖 → 新千歲機場約 2.5 小時（巴士／JR 轉乘，或飯店接駁／包車送機待決定）",
    elder:"10 人移動慢，寧可早到機場休息，也不要趕車。"}
 ];
@@ -401,23 +515,36 @@ var TRANSPORTS = [
 ];
 
 var CHECKS = [
-  ["證件與預約",[
+  ["證件與錢",[
     ["passport","護照","效期 6 個月以上"],
-    ["ticket","機票","CI130 去・CI131 回"],
-    ["hotel","住宿預約","札幌・旭川・洞爺湖共 8 晚"],
-    ["charter","包車預約","7/15、7/19 兩天"],
-    ["restaurant","餐廳預約","帝王蟹等熱門餐廳先訂"]
+    ["yen","日圓現金","市場、包車小費等現金備用"],
+    ["credit-card","信用卡","至少帶一張"],
+    ["vjw","VJW 截圖","Visit Japan Web 填好先截圖存手機"]
   ]],
-  ["行李打包",[
-    ["jacket","薄外套","7 月北海道早晚涼，湖邊風大"],
-    ["shoes","好走的鞋","每天步行，長輩尤其重要"],
-    ["rain","雨具","摺疊傘或輕便雨衣"],
-    ["medicine","個人藥品","常備藥、長輩的慢性病藥隨身帶"]
+  ["衣物",[
+    ["tshirt","短袖上衣","7 月白天穿"],
+    ["windbreaker","防風防水薄風衣","湖邊與山上風大"],
+    ["pants","透氣長短褲","好走好活動"],
+    ["slippers","拖鞋","飯店與溫泉用"]
   ]],
-  ["錢與網路",[
-    ["yen","日幣","市場、包車小費等現金備用"],
-    ["sim","網路 SIM / eSIM","出發前先開通"],
-    ["charger","充電器","手機、行動電源一起帶"]
+  ["防曬與戶外",[
+    ["sunscreen","防曬乳","花田與湖邊日曬強"],
+    ["sunglasses","太陽眼鏡",""],
+    ["hat","遮陽帽",""],
+    ["mosquito","防蚊液與止癢藥膏","花田草地用"],
+    ["umbrella","折疊傘",""]
+  ]],
+  ["電子與網路",[
+    ["powerbank","行動電源","隨身帶上機，不要托運"],
+    ["cable","充電線",""],
+    ["sim","上網卡","出發前先開通確認"],
+    ["charger","充電器",""]
+  ]],
+  ["日常用品",[
+    ["skincare","保濕用品與護唇膏",""],
+    ["medicine","常備藥品","個人藥隨身帶"],
+    ["shopping-bag","折疊購物袋","買伴手禮用"],
+    ["backpack","後背包","每天出門背"]
   ]]
 ];
 
@@ -454,16 +581,40 @@ ROUTE.forEach(function(r, i){
   routeEl.appendChild(b);
 });
 
+/* ---- day nav 1-9, one row ---- */
+var dayNav = document.getElementById("day-nav");
+DAYS.forEach(function(d, i){
+  var b = document.createElement("button");
+  b.type = "button";
+  b.setAttribute("aria-label", "第 " + d.n + " 天 " + d.date + " " + d.title);
+  b.innerHTML = '<span class="ic" aria-hidden="true">' + d.icon + '</span>' +
+                '<span class="num" style="background:' + COLORS[i] + '">' + d.n + '</span>';
+  b.addEventListener("click", function(){ openDay(d.n, true); });
+  dayNav.appendChild(b);
+});
+
 /* ---- day cards ---- */
 var dayList = document.getElementById("day-list");
 DAYS.forEach(function(d, i){
   var card = document.createElement("article");
   card.className = "day" + (i === 0 ? " open" : "");
   card.id = "day-" + d.n;
-  var spots = d.spots.map(function(s){
-    return '<li><span class="ic" style="background:' + SOFT[i] + '" aria-hidden="true">' + d.icon + '</span>' +
-           '<div><b>' + s[0] + '</b><span>' + s[1] + '</span></div></li>';
+
+  var mm = d.map.map(function(s, j){
+    var arrow = j > 0 ? '<span class="mm-arrow" aria-hidden="true">➜</span>' : "";
+    var end = (j === 0 || j === d.map.length - 1) ? " end" : "";
+    return arrow + '<span class="mm-stop' + end + '"><span class="n" style="background:' + COLORS[i] + '">' + (j + 1) + '</span>' + s + '</span>';
   }).join("");
+
+  var blocks = BLOCK_DEFS.map(function(def){
+    var items = (d.blocks[def[0]] || []).map(function(it){
+      return '<li><b>' + it[0] + '</b>' + (it[1] ? '<span>' + it[1] + '</span>' : '') + '</li>';
+    }).join("");
+    return '<div class="block" style="background:' + def[3] + '">' +
+      '<span class="bl"><span class="bic" aria-hidden="true">' + def[2] + '</span>' + def[1] + '</span>' +
+      '<ul>' + items + '</ul></div>';
+  }).join("");
+
   card.innerHTML =
     '<button class="day-head" type="button" aria-expanded="' + (i === 0) + '">' +
       '<span class="day-num" style="background:' + COLORS[i] + '">' + d.n + '</span>' +
@@ -472,7 +623,10 @@ DAYS.forEach(function(d, i){
       '<span class="stay-chip" style="background:' + SOFT[i] + '">' + d.stay + '</span>' +
       '<span class="chev" aria-hidden="true">▾</span>' +
     '</button>' +
-    '<div class="day-body"><ul class="spots">' + spots + '</ul>' +
+    '<div class="day-body">' +
+      '<div class="minimap"><div class="mm-title">♥ 當天路線小地圖</div>' +
+      '<div class="mm-flow">' + mm + '</div></div>' +
+      '<div class="blocks">' + blocks + '</div>' +
       (d.holiday ? '<div class="fact holiday"><b>♥ 連假</b><span>' + d.holiday + '</span></div>' : '') +
       '<div class="fact transport"><b>➜ 交通</b><span>' + d.transport + '</span></div>' +
       '<div class="fact elder"><b>✿ 長輩</b><span>' + d.elder + '</span></div>' +
@@ -508,7 +662,7 @@ renderRows("stay-rows", STAYS);
 renderRows("transport-rows", TRANSPORTS);
 
 /* ---- checklist with localStorage ---- */
-var KEY = "sapporo-trip-checklist-v1";
+var KEY = "sapporo-trip-checklist-v2";
 var saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e){ saved = {}; }
 var listEl = document.getElementById("checklist");
@@ -521,7 +675,7 @@ CHECKS.forEach(function(group){
     total++;
     html += '<label class="check-item' + (saved[item[0]] ? " done" : "") + '">' +
       '<input type="checkbox" data-key="' + item[0] + '"' + (saved[item[0]] ? " checked" : "") + '>' +
-      '<span class="label">' + item[1] + '<small>' + item[2] + '</small></span></label>';
+      '<span class="label">' + item[1] + (item[2] ? '<small>' + item[2] + '</small>' : '') + '</span></label>';
   });
   wrap.innerHTML = html;
   listEl.appendChild(wrap);
@@ -550,6 +704,18 @@ document.getElementById("reset-checks").addEventListener("click", function(){
   updateProgress();
 });
 updateProgress();
+
+/* ---- back to top ---- */
+var toTop = document.getElementById("to-top");
+function toggleToTop(){
+  toTop.classList.toggle("show", window.scrollY > 400);
+}
+window.addEventListener("scroll", toggleToTop, {passive:true});
+toggleToTop();
+toTop.addEventListener("click", function(){
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({top:0, behavior: reduce ? "auto" : "smooth"});
+});
 </script>
 </body>
 </html>
