@@ -231,15 +231,15 @@
     background:var(--pink-deep);color:#fff;font-weight:900;font-size:16.5px;
     padding:8px 18px;border-radius:999px;border:3px solid #fff;box-shadow:0 5px 0 rgba(61,44,63,.25)}
   .overview-map-note{margin:10px 4px 0;font-weight:700}
-  .leaflet-tooltip.big-label{background:#1976c9;color:#fff;border:2.5px solid #fff;border-radius:14px;
-    box-shadow:0 4px 12px rgba(25,80,120,.45);padding:6px 12px;text-align:center;line-height:1.3;
+  .leaflet-tooltip.big-label{background:rgba(25,118,201,.84);color:#fff;border:2px solid rgba(255,255,255,.9);
+    border-radius:10px;box-shadow:0 3px 8px rgba(25,80,120,.4);padding:3px 8px;text-align:center;line-height:1.25;
     opacity:1!important;white-space:nowrap;font-family:"Noto Sans TC","PingFang TC",sans-serif}
   .leaflet-tooltip.big-label:before{display:none}
-  .big-label b{display:block;font-size:19px;font-weight:900;letter-spacing:.02em}
-  .big-label small{display:block;font-size:14px;font-weight:700}
-  #overview-map .big-label{padding:5px 10px;border-radius:12px}
-  #overview-map .big-label b{font-size:16.5px}
-  #overview-map .big-label small{font-size:12.5px}
+  .big-label b{display:block;font-size:15px;font-weight:900;letter-spacing:.02em}
+  .big-label small{display:block;font-size:11.5px;font-weight:700}
+  #overview-map .big-label{padding:2px 7px;border-radius:9px}
+  #overview-map .big-label b{font-size:13.5px}
+  #overview-map .big-label small{font-size:10.5px}
   .route-arrow-pin{display:block;color:var(--pink-deep);font-size:21px;font-weight:900;line-height:1;
     text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 7px #fff}
   #overview-map .route-arrow-pin{font-size:18px}
@@ -373,11 +373,11 @@
   <section class="panel active" id="panel-overview" role="tabpanel">
     <h2>全程地圖（點一下放大）</h2>
     <div class="overview-map-wrap" id="overview-map-wrap" role="button" tabindex="0"
-         aria-label="全程地圖：藍色大景點與日期，點一下放大看">
+         aria-label="全程地圖：藍色大景點，日期是住宿那幾晚，點一下放大看">
       <div id="overview-map"></div>
       <span class="overview-map-zoom" aria-hidden="true">＋ 點一下放大</span>
     </div>
-    <p class="note overview-map-note">藍色標籤是大景點＋日期，粉紅箭頭是移動順序。</p>
+    <p class="note overview-map-note">藍色標籤是大景點，日期是住宿那幾晚，粉紅箭頭是移動順序。</p>
 
     <div class="stay-strip" style="margin-top:28px" aria-label="住宿順序：札幌 2 晚、旭川 1 晚、札幌 3 晚、洞爺湖 2 晚">
       <div class="stay-card"><span class="nights" style="background:var(--pink-deep)">2 晚</span><b>札幌</b><small>7/13・7/14</small></div>
@@ -1549,15 +1549,16 @@ toTop.addEventListener("click", function(){
    (west Otaru/Toya, east Asahikawa/Biei, north Asahikawa, south Noboribetsu/
    airport) — dragging past the edge springs back, and zooming out stops at
    the whole-trip view. */
+/* date = lodging nights only; places we don't sleep at show the name alone */
 var BIG_PLACES = [
-  {name:"新千歲機場", date:"7/13・7/21", lat:42.775, lon:141.692, dir:"right"},
-  {name:"札幌", date:"7/13–14・7/16–18 住宿", lat:43.068, lon:141.351, dir:"right"},
-  {name:"小樽", date:"7/14", lat:43.199, lon:141.001, dir:"top"},
-  {name:"富良野・美瑛", date:"7/15", lat:43.490, lon:142.460, dir:"left"},
-  {name:"旭川", date:"7/15 住宿・7/16", lat:43.763, lon:142.358, dir:"left"},
-  {name:"支笏湖", date:"7/19", lat:42.771, lon:141.374, dir:"left", off:[-13,-10]},
-  {name:"登別", date:"7/19", lat:42.497, lon:141.147, dir:"bottom"},
-  {name:"洞爺湖", date:"7/19–20 住宿", lat:42.564, lon:140.827, dir:"right"}
+  {name:"新千歲機場", lat:42.775, lon:141.692, dir:"right"},
+  {name:"札幌", date:"7/13、14、16、17、18", lat:43.068, lon:141.351, dir:"right"},
+  {name:"小樽", lat:43.199, lon:141.001, dir:"top"},
+  {name:"富良野・美瑛", lat:43.490, lon:142.460, dir:"left"},
+  {name:"旭川", date:"7/15", lat:43.763, lon:142.358, dir:"left"},
+  {name:"支笏湖", lat:42.771, lon:141.374, dir:"left", off:[-10,-8]},
+  {name:"登別", lat:42.497, lon:141.147, dir:"bottom"},
+  {name:"洞爺湖", date:"7/19、20", lat:42.564, lon:140.827, dir:"right"}
 ];
 /* route legs in travel order; bow bends each leg sideways so the return
    legs (Otaru→Sapporo, Asahikawa→Sapporo) don't hide under the outbound ones */
@@ -1599,13 +1600,13 @@ function addBigMapLayers(map){
     }).addTo(map);
   });
   BIG_PLACES.forEach(function(p){
-    var off = p.off || (p.dir === "right" ? [13,0] : p.dir === "left" ? [-13,0] :
-              p.dir === "top" ? [0,-13] : [0,13]);
+    var off = p.off || (p.dir === "right" ? [10,0] : p.dir === "left" ? [-10,0] :
+              p.dir === "top" ? [0,-10] : [0,10]);
     L.circleMarker([p.lat,p.lon], {
-      radius:9, color:"#ffffff", weight:3.5, fillColor:"#1976c9",
+      radius:7.5, color:"#ffffff", weight:3, fillColor:"#1976c9",
       fillOpacity:1, interactive:false
     }).addTo(map).bindTooltip(
-      "<b>" + p.name + "</b><small>" + p.date + "</small>",
+      "<b>" + p.name + "</b>" + (p.date ? "<small>" + p.date + "</small>" : ""),
       {permanent:true, direction:p.dir, offset:off,
        className:"big-label", interactive:false});
   });
