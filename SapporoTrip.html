@@ -694,7 +694,9 @@ DAYS.forEach(function(d, i){
   b.type = "button";
   b.setAttribute("aria-label", "第 " + d.n + " 天 " + d.date + " " + d.title);
   b.innerHTML = '<span class="num" style="color:' + COLORS[i] + '">' + d.n + '</span>';
-  b.addEventListener("click", function(){ flyToDay(d.n, b); });
+  /* 1-9 day nav jumps straight to that day, no fly transition
+     (the animation is only for the 總覽 行程順序 boxes) */
+  b.addEventListener("click", function(){ if(!flying) jumpToDay(d.n); });
   dayNav.appendChild(b);
 });
 
@@ -831,11 +833,25 @@ DAYS.forEach(function(d, i){
     '</div>';
   var head = card.querySelector(".day-head");
   head.addEventListener("click", function(){
-    var open = card.classList.toggle("open");
-    head.setAttribute("aria-expanded", open);
-    resetMarquee(d.n); /* reopening runs a fresh 3 rounds; closing clears any pin */
-    if(open) setTimeout(function(){ initDayMap(d.n); refreshMarquees(); }, 60);
-    else refreshMarquees();
+    if(card.classList.contains("open")){
+      /* tapping the open day folds it away */
+      card.classList.remove("open");
+      head.setAttribute("aria-expanded", "false");
+      resetMarquee(d.n); /* closing clears any pin; reopening runs a fresh 3 rounds */
+      refreshMarquees();
+    } else {
+      /* accordion: only one day expanded at a time */
+      closeOtherDays(d.n);
+      card.classList.add("open");
+      head.setAttribute("aria-expanded", "true");
+      resetMarquee(d.n);
+      setTimeout(function(){ initDayMap(d.n); refreshMarquees(); }, 60);
+      /* collapsing the day above can pull this card off-screen: bring it back */
+      requestAnimationFrame(function(){
+        var r = card.getBoundingClientRect();
+        if(r.top < 84 || r.top > window.innerHeight - 120) scrollToCard(card);
+      });
+    }
   });
   dayList.appendChild(card);
 });
@@ -980,18 +996,23 @@ window.addEventListener("resize", function(){
    are still readable when their turn comes; the same number in the
    flowchart under the map lights up with it. After the last number there
    is a 2s pause with everything back to normal, then the next round; after
-   3 rounds it stops for good (everything normal) until the card is closed
-   and reopened, which starts a fresh 3 rounds. Tapping a flowchart number
-   or a map marker stops the marquee and stays pinned on that spot.
-   Scrolling away, switching tabs or hiding the page only pauses it (the
-   remaining rounds resume on return). Reduced motion: no cycling at all
-   (tapping a number just highlights it, statically). */
+   3 rounds it stops (everything normal). Tapping a flowchart number or a
+   map marker stops the marquee and stays pinned on that spot; tapping a
+   number again, or tapping elsewhere inside that day's card (any non-number
+   area), runs exactly one more round (1 -> ... -> last, 1.2s each) and
+   then stops. The same elsewhere-tap also re-runs one round after the
+   marquee has finished on its own. Closing and reopening the card starts
+   a fresh 3 rounds. Scrolling away, switching tabs or hiding the page
+   only pauses a running marquee (the remaining rounds resume on return).
+   Reduced motion: no cycling at all (tapping a number just highlights it
+   statically; tapping again or elsewhere clears the highlight). */
 var marqueeState = {}, marqueeVisible = {}, marqueeRatio = {};
 var MARQUEE_STEP_MS = 1200, MARQUEE_PAUSE_MS = 2000, MARQUEE_ROUNDS = 3;
 function marqueeSt(n){
   return marqueeState[n] || (marqueeState[n] = {
     current:null, next:0, timer:null, running:false,
-    round:1, done:false, pinned:false, resumePause:false
+    round:1, roundsTotal:MARQUEE_ROUNDS,
+    done:false, pinned:false, resumePause:false
   });
 }
 function resetMarquee(n){
@@ -999,6 +1020,7 @@ function resetMarquee(n){
   clearTimeout(st.timer);
   st.timer = null; st.running = false;
   st.current = null; st.next = 0; st.round = 1;
+  st.roundsTotal = MARQUEE_ROUNDS;
   st.done = false; st.pinned = false; st.resumePause = false;
   applyMarquee(n);
 }
@@ -1050,8 +1072,8 @@ function marqueeTick(n, idx){
     if(!st.running) return;
     if(idx < count - 1){
       marqueeTick(n, idx + 1);
-    } else if(st.round >= MARQUEE_ROUNDS){
-      /* 3 rounds done: stop with everything back to normal */
+    } else if(st.round >= (st.roundsTotal || MARQUEE_ROUNDS)){
+      /* all rounds done (3 on open, 1 on a re-run): stop, everything normal */
       st.current = null;
       st.next = 0;
       st.running = false;
@@ -1116,11 +1138,47 @@ function refreshMarquees(){
     else stopMarquee(m);
   }
 }
+function rerunMarquee(n){
+  /* one more round from the top (1 -> ... -> last, 1.2s each), then stop */
+  var st = marqueeSt(n);
+  clearTimeout(st.timer);
+  st.timer = null;
+  st.running = false;
+  st.pinned = false;
+  st.current = null;
+  st.next = 0;
+  st.resumePause = false;
+  if(marqueeReduced()){
+    /* no cycling: the re-tap just clears the pinned highlight */
+    st.done = true;
+    applyMarquee(n);
+    return;
+  }
+  st.done = false;
+  st.round = 1;
+  st.roundsTotal = 1;
+  applyMarquee(n);
+  refreshMarquees();
+  /* the tap was explicit, so start now even if the map itself is partly
+     off-screen (the flowchart numbers are what was tapped / are in view);
+     scrolling away afterwards still pauses via refreshMarquees */
+  if(!st.running && !document.hidden){
+    var card = document.getElementById("day-" + n);
+    var panel = document.getElementById("panel-days");
+    if(card && card.classList.contains("open") &&
+       panel && panel.classList.contains("active")) startMarquee(n);
+  }
+}
 function pinMarquee(n, idx){
+  var st = marqueeSt(n);
+  if(st.pinned){
+    /* already stopped on a spot: tapping a number again re-runs one round */
+    rerunMarquee(n);
+    return;
+  }
   /* tapping a number stops the marquee and stays on that spot */
   initDayMap(n);
   for(var m = 2; m <= 8; m++){ if(m !== n) stopMarquee(m); }
-  var st = marqueeSt(n);
   clearTimeout(st.timer);
   st.timer = null;
   st.running = false;
@@ -1135,6 +1193,23 @@ document.querySelectorAll(".route-step").forEach(function(stepEl){
   stepEl.addEventListener("click", function(){
     pinMarquee(parseInt(stepEl.dataset.day, 10), parseInt(stepEl.dataset.index, 10));
   });
+});
+/* tapping elsewhere inside the open day's card (any non-number area: map
+   background, itinerary blocks, notes) re-runs one round once the marquee
+   is stopped — pinned on a spot or finished. The day head (fold/unfold),
+   the numbers themselves and links keep their own behaviour, and taps
+   outside the card (tabs etc.) never trigger this. */
+dayList.addEventListener("click", function(e){
+  var t = e.target;
+  if(!t.closest) return;
+  if(t.closest(".day-head") || t.closest(".route-step") || t.closest("a") ||
+     t.closest(".num-marker") || t.closest(".leaflet-marker-icon")) return;
+  var card = t.closest(".day");
+  if(!card || !card.classList.contains("open")) return;
+  var n = parseInt(card.id.replace("day-", ""), 10);
+  if(n < 2 || n > 8) return; /* days 1 and 9 have no numbered map */
+  var st = marqueeState[n];
+  if(st && (st.pinned || st.done)) rerunMarquee(n);
 });
 if("IntersectionObserver" in window){
   var marqueeObserver = new IntersectionObserver(function(entries){
@@ -1153,9 +1228,20 @@ if("IntersectionObserver" in window){
 }
 document.addEventListener("visibilitychange", refreshMarquees);
 
+function closeOtherDays(exceptN){
+  /* accordion: fold every other expanded day (and clear its marquee) */
+  document.querySelectorAll(".day.open").forEach(function(c){
+    var m = parseInt(c.id.replace("day-", ""), 10);
+    if(m === exceptN) return;
+    c.classList.remove("open");
+    c.querySelector(".day-head").setAttribute("aria-expanded", "false");
+    resetMarquee(m);
+  });
+}
 function openDay(n, scroll){
   var card = document.getElementById("day-" + n);
   if(!card) return;
+  closeOtherDays(n); /* only this day stays expanded */
   card.classList.add("open");
   card.querySelector(".day-head").setAttribute("aria-expanded","true");
   resetMarquee(n); /* arriving at the day runs a fresh 3 rounds */
@@ -1164,7 +1250,8 @@ function openDay(n, scroll){
 }
 
 /* ---- fly-to-day transition ----
-   Tapping a day in 行程順序 (or the 1-9 day nav): the box pops and turns into
+   Tapping a day in 總覽 行程順序 only (the 1-9 day nav jumps straight
+   there with no animation): the box pops and turns into
    that day's vehicle, which first loops a small circle on the current page,
    then flies out along a dotted trail; the page switches to 每日行程, the
    vehicle flies back in from the other side and lands on the day card as
